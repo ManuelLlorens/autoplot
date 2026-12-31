@@ -50,7 +50,8 @@ pub fn window(s: &Study) -> Window {
         }
         edge
     };
-    let (mut wa, mut wb) = (reach(a, -1), reach(b, 1));
+    // Si oscila solo se ha estudiado la ventana: no se ensancha
+    let (mut wa, mut wb) = if s.window_only.is_some() { (a, b) } else { (reach(a, -1), reach(b, 1)) };
     // Sin que lo interesante quede aplastado (salvo en hipérbolas, que se ven igual a cualquier escala)
     if s.vertical.is_empty() || !s.extrema.is_empty() || !s.inflections.is_empty() {
         let most = (base * 1.3).max((hi - lo) * 4.0).max(8.0);

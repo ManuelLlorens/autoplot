@@ -1,6 +1,6 @@
 // autoplot: the graph and the study of a function, with no ranges or domains to give.
 //
-//   #import "@preview/autoplot:0.4.2": autoplot
+//   #import "@preview/autoplot:0.4.3": autoplot
 //   #autoplot($x^3 / (x^2 - 1)$)
 //   #autoplot($x e^(-x)$, study: true)
 //   #autoplot($x^2$, $x + 2$, areas: true)

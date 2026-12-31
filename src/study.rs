@@ -515,6 +515,26 @@ pub fn study(raw: &E) -> Result<Study, String> {
         }
     }
 
+    // Si oscila sin ser periódica, `limit` no sirve: se exige que la oscilación se apague
+    if window_only.is_some() {
+        for side in [-1i8, 1] {
+            let far = side as f64 * INF;
+            if !domain.iter().any(|p| if side < 0 { p.a == -search.1 || p.a == search.0 } else { p.b == search.1 }) || !defined(side as f64 * 1e5, false) {
+                continue;
+            }
+            if let Some(v) = settle(&fx, side) {
+                horizontal.push(Asym { side, m: show(0.0, 1e-9), n: show(v, 1e-6) });
+                at_inf.push((side, Lim::Value(v)));
+            } else if let Some(m) = settle(&mul(vec![fx.clone(), pow(E::X, int(-1))]), side).filter(|m| m.abs() > 1e-6) {
+                let Some(q) = as_rat(m) else { continue };
+                if let Some(n) = settle(&add(vec![fx.clone(), mul(vec![int(-1), E::N(q), E::X])]), side) {
+                    oblique.push(Asym { side, m: show(m, 1e-6), n: show(n, 1e-6) });
+                    at_inf.push((side, Lim::Inf(if m * far.signum() > 0.0 { 1 } else { -1 })));
+                }
+            }
+        }
+    }
+
     // Monotonía
     let mut cuts: Vec<f64> = finder.zeros(&d1).into_iter().filter(|x| inside(*x)).collect();
     for (g, _) in branch_conditions(&d1) {
@@ -590,6 +610,28 @@ fn merge(s: Vec<Stretch>, h: &E) -> Vec<Stretch> {
         }
     }
     out
+}
+
+/// Límite en el infinito de una función que oscila: en tramos [X, 2X] cada vez más lejanos, la mayor distancia
+/// al candidato tiene que ir encogiendo hasta ser pequeña. `None`: no hay límite o no se puede asegurar.
+fn settle(f: &E, side: i8) -> Option<f64> {
+    let band = |x0: f64| -> Vec<f64> {
+        // Puntos sin paso fijo, para no caer siempre en la misma fase
+        (1..=600).map(|i| eval(f, side as f64 * x0 * (1.0 + (i as f64 * 0.618_033_988_749_895).fract()))).collect()
+    };
+    let bands: Vec<Vec<f64>> = [1e2, 1e3, 1e4, 1e5, 1e6].into_iter().map(band).collect();
+    if bands.iter().flatten().any(|y| !y.is_finite()) {
+        return None;
+    }
+    let last = bands.last()?;
+    let mean = last.iter().sum::<f64>() / last.len() as f64;
+    let far = |l: f64, b: &Vec<f64>| b.iter().fold(0.0f64, |d, y| d.max((y - l).abs()));
+    // Un número sencillo tan cerca como llega la oscilación final es el límite (si no lo es, no encoge)
+    let tol = far(mean, last) * 4.0 + 1e-9;
+    let l = (1..=64).map(|q| (mean * q as f64).round() / q as f64).find(|r| (r - mean).abs() <= tol).unwrap_or(mean);
+    let d: Vec<f64> = bands.iter().map(|b| far(l, b)).collect();
+    let shrinks = d.windows(2).all(|w| w[1] <= w[0] * 0.8 || w[1] <= 1e-9);
+    (shrinks && d[d.len() - 1] < 0.02).then_some(l)
 }
 
 /// Asíntota oblicua y = mx + n. `Err`: no se ha podido decidir.
