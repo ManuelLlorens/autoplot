@@ -45,7 +45,7 @@ fn constant(s: &str) -> Result<f64, String> {
     let e = parse(&s)?;
     let v = eval(&e, 0.0);
     if e.has_x() || !v.is_finite() {
-        return Err(format!("en una condición, «{s}» tiene que ser un número"));
+        return Err(format!("in a condition, '{s}' must be a number"));
     }
     Ok(v)
 }
@@ -55,7 +55,7 @@ fn condition(c: &str) -> Result<Vec<(f64, f64, bool, bool)>, String> {
     let c = c.replace("<=", "≤").replace(">=", "≥").replace("!=", "≠").replace('⩽', "≤").replace('⩾', "≥");
     let mut c = c.trim().trim_matches(',').trim();
     c = c.strip_prefix("si ").or_else(|| c.strip_prefix("si")).unwrap_or(c).trim();
-    let bad = || format!("no entiendo la condición «{c}»");
+    let bad = || format!("cannot read the condition '{c}'");
     if let Some((left, set)) = c.split_once('∈') {
         let set = set.trim();
         if left.trim() != "x" || set.len() < 2 {
@@ -112,7 +112,7 @@ pub fn parse_cases(s: &str) -> Result<E, String> {
     let mut out: Vec<Branch> = Vec::new();
     let mut rest: Option<E> = None;
     for item in s.split('#').filter(|t| !t.trim().is_empty()) {
-        let (e, c) = item.split_once('@').ok_or("cada trozo necesita su condición: cases(x^2 & \"si\" x<1, …)")?;
+        let (e, c) = item.split_once('@').ok_or("every piece needs its condition: cases(x^2 & \"if\" x<1, …)")?;
         let e = parse(e.trim().trim_end_matches(','))?;
         let low = c.to_lowercase();
         if low.contains("resto") || low.contains("otro caso") || low.contains("si no") {
@@ -121,7 +121,7 @@ pub fn parse_cases(s: &str) -> Result<E, String> {
         }
         for (a, b, ina, inb) in condition(c)? {
             if a > b || (a == b && !(ina && inb)) {
-                return Err(format!("la condición «{}» no la cumple ningún número", c.trim()));
+                return Err(format!("no number satisfies the condition '{}'", c.trim()));
             }
             out.push(Branch { a, b, ina, inb, e: e.clone() });
         }
@@ -129,7 +129,7 @@ pub fn parse_cases(s: &str) -> Result<E, String> {
     out.sort_by(|p, q| p.a.total_cmp(&q.a).then(p.b.total_cmp(&q.b)));
     for w in out.windows(2) {
         if w[0].b > w[1].a || (w[0].b == w[1].a && w[0].inb && w[1].ina) {
-            return Err("dos trozos se solapan: revisa las condiciones".into());
+            return Err("two pieces overlap: check the conditions".into());
         }
     }
     if let Some(e) = rest {
@@ -148,7 +148,7 @@ pub fn parse_cases(s: &str) -> Result<E, String> {
         out.sort_by(|p, q| p.a.total_cmp(&q.a).then(p.b.total_cmp(&q.b)));
     }
     if out.is_empty() {
-        return Err("no hay ningún trozo".into());
+        return Err("there are no pieces".into());
     }
     Ok(E::Cases(out))
 }

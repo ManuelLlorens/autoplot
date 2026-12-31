@@ -18,12 +18,15 @@ use study::{Lim, Stretch, Study};
 wasm_minimal_protocol::initiate_protocol!();
 
 /// Las gráficas de una o varias funciones (separadas por \u{1}). `mode`: palabras «estudio», «areas», «x:a:b» e
-/// «y:a:b» (ventana fijada a mano), «p:x:y» (puntos añadidos que la ventana debe abarcar) y «exacto».
+/// «y:a:b» (ventana fijada a mano), «point» (decimales con punto), «sin» (en vez de «sen»), «p:x:y» (puntos añadidos que la ventana debe abarcar) y «exacto».
 #[cfg_attr(target_arch = "wasm32", wasm_minimal_protocol::wasm_func)]
 pub fn plot_all(formulas: &[u8], mode: &[u8]) -> Result<Vec<u8>, String> {
-    let text = std::str::from_utf8(formulas).map_err(|_| "texto no válido")?;
+    let text = std::str::from_utf8(formulas).map_err(|_| "invalid text")?;
     let mode = std::str::from_utf8(mode).unwrap_or("");
     exact::QUICK.store(!mode.contains("estudio") && !mode.contains("exacto"), std::sync::atomic::Ordering::Relaxed);
+    let word = |w: &str| mode.split_whitespace().any(|t| t == w);
+    exact::POINT.store(word("point"), std::sync::atomic::Ordering::Relaxed);
+    exact::SIN.store(word("sin"), std::sync::atomic::Ordering::Relaxed);
     let mut all = Vec::new();
     for one in text.split('\u{1}') {
         let raw = expr::parse(one)?;
@@ -37,7 +40,7 @@ pub fn plot_all(formulas: &[u8], mode: &[u8]) -> Result<Vec<u8>, String> {
         all.push((short, shown, s));
     }
     if all.len() > 4 {
-        return Err("como mucho cuatro funciones a la vez".into());
+        return Err("at most four functions at a time".into());
     }
 
     let numbers = |key: &str| -> Vec<(f64, f64)> {
@@ -50,7 +53,7 @@ pub fn plot_all(formulas: &[u8], mode: &[u8]) -> Result<Vec<u8>, String> {
     };
     let (fixed_x, fixed_y) = (numbers("x:").pop(), numbers("y:").pop());
     if fixed_x.is_some_and(|r| r.0 >= r.1) || fixed_y.is_some_and(|r| r.0 >= r.1) {
-        return Err("la ventana se da de menor a mayor: (desde, hasta)".into());
+        return Err("the window goes from low to high: (from, to)".into());
     }
     let added = numbers("p:");
 

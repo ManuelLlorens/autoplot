@@ -106,9 +106,9 @@ fn lex(s: &str) -> Result<Vec<Tok>, String> {
             let mut dec = false;
             while i < c.len() {
                 if let Some(v) = c[i].to_digit(10) {
-                    n = n.checked_mul(10).and_then(|n| n.checked_add(v as i128)).ok_or("número demasiado largo")?;
+                    n = n.checked_mul(10).and_then(|n| n.checked_add(v as i128)).ok_or("number too long")?;
                     if dec {
-                        d = d.checked_mul(10).ok_or("demasiados decimales")?;
+                        d = d.checked_mul(10).ok_or("too many decimal places")?;
                     }
                 } else if (c[i] == '.' || c[i] == ',') && !dec && i + 1 < c.len() && c[i + 1].is_ascii_digit() {
                     dec = true;
@@ -117,7 +117,7 @@ fn lex(s: &str) -> Result<Vec<Tok>, String> {
                 }
                 i += 1;
             }
-            out.push(Tok::Num(R::new(n, d).ok_or("número no válido")?));
+            out.push(Tok::Num(R::new(n, d).ok_or("invalid number")?));
         } else if ch == 'π' {
             out.push(Tok::Name("pi".into()));
             i += 1;
@@ -141,7 +141,7 @@ fn lex(s: &str) -> Result<Vec<Tok>, String> {
                     out.push(Tok::Name("e".into()));
                     rest = &rest[1..];
                 } else {
-                    return Err(format!("no entiendo «{w}» (la variable tiene que ser x)"));
+                    return Err(format!("cannot read '{w}' (the variable must be x)"));
                 }
             }
         } else {
@@ -154,7 +154,7 @@ fn lex(s: &str) -> Result<Vec<Tok>, String> {
                 o => o,
             };
             if !"+-*/^()|_,".contains(op) {
-                return Err(format!("símbolo que no entiendo: «{ch}»"));
+                return Err(format!("unknown symbol: '{ch}'"));
             }
             out.push(Tok::Op(op));
             i += 1;
@@ -185,7 +185,7 @@ impl P {
         if self.eat(c) {
             Ok(())
         } else {
-            Err(format!("falta «{c}»"))
+            Err(format!("missing '{c}'"))
         }
     }
     fn sum(&mut self) -> Result<E, String> {
@@ -258,7 +258,7 @@ impl P {
         Ok(e)
     }
     fn atom(&mut self) -> Result<E, String> {
-        let tok = self.peek().cloned().ok_or("la fórmula está incompleta")?;
+        let tok = self.peek().cloned().ok_or("the formula is incomplete")?;
         self.i += 1;
         match tok {
             Tok::Num(r) => Ok(E::N(r)),
@@ -277,7 +277,7 @@ impl P {
                 Ok(f(Fun::Abs, e))
             }
             Tok::Name(n) => self.named(&n),
-            Tok::Op(o) => Err(format!("no esperaba «{o}» ahí")),
+            Tok::Op(o) => Err(format!("unexpected '{o}'")),
         }
     }
     fn named(&mut self, n: &str) -> Result<E, String> {
@@ -299,7 +299,7 @@ impl P {
                 self.need(',')?;
                 let a = self.sum()?;
                 self.need(')')?;
-                let n = simplify(&n).num().filter(|r| r.is_int() && r.n > 1).ok_or("el índice de la raíz tiene que ser un número natural")?;
+                let n = simplify(&n).num().filter(|r| r.is_int() && r.n > 1).ok_or("the root index must be a natural number")?;
                 return Ok(raw_pow(a, E::N(R::new(1, n.n).unwrap())));
             }
             "ln" => Fun::Ln,
@@ -309,7 +309,7 @@ impl P {
                     match self.atom()? {
                         E::N(r) if r.is_int() && r.n > 1 && r.n < 1000 => base = r.n as u32,
                         E::Euler => base = 0,
-                        _ => return Err("base de logaritmo no admitida".into()),
+                        _ => return Err("unsupported logarithm base".into()),
                     }
                 }
                 if base == 0 {
@@ -325,7 +325,7 @@ impl P {
             "acos" | "arccos" => Fun::Acos,
             "atan" | "arctan" => Fun::Atan,
             "abs" => Fun::Abs,
-            _ => return Err(format!("nombre desconocido: {n}")),
+            _ => return Err(format!("unknown name: {n}")),
         };
         // sen^2(x), ln x, sen 2x
         let exp = if self.eat('^') { Some(self.atom()?) } else { None };
@@ -361,12 +361,12 @@ pub fn parse(s: &str) -> Result<E, String> {
         t = lex(&s[p + 1..])?;
     }
     if t.len() > 200 {
-        return Err("fórmula demasiado larga".into());
+        return Err("formula too long".into());
     }
     let mut p = P { t, i: 0, bars: 0 };
     let e = p.sum()?;
     if p.i < p.t.len() {
-        return Err("sobra algo al final de la fórmula".into());
+        return Err("unexpected input at the end of the formula".into());
     }
     Ok(e)
 }
@@ -870,10 +870,10 @@ pub fn to_typ(e: &E) -> String {
                 Fun::Ln => "ln".to_string(),
                 Fun::Log(10) => "log".to_string(),
                 Fun::Log(b) => format!("log_({b})"),
-                Fun::Sin => "\"sen\"".to_string(),
+                Fun::Sin => sine("\"sen\"", "sin"),
                 Fun::Cos => "cos".to_string(),
                 Fun::Tan => "tan".to_string(),
-                Fun::Asin => "\"arcsen\"".to_string(),
+                Fun::Asin => sine("\"arcsen\"", "arcsin"),
                 Fun::Acos => "arccos".to_string(),
                 Fun::Atan => "arctan".to_string(),
                 Fun::Abs => return format!("abs({})", to_typ(a)),
@@ -881,4 +881,8 @@ pub fn to_typ(e: &E) -> String {
             format!("{name} ({})", to_typ(a))
         }
     }
+}
+
+fn sine(sen: &str, sin: &str) -> String {
+    if crate::exact::SIN.load(std::sync::atomic::Ordering::Relaxed) { sin } else { sen }.to_string()
 }

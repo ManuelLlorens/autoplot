@@ -394,7 +394,7 @@ pub fn study(raw: &E) -> Result<Study, String> {
     }
     domain.sort_by(|p, q| p.a.total_cmp(&q.a));
     if domain.is_empty() {
-        return Err("la función no está definida en ningún intervalo".into());
+        return Err("the function is not defined on any interval".into());
     }
     let in_domain = |x: f64| domain.iter().any(|p| (x > p.a && x < p.b) || (p.ina && x == p.a) || (p.inb && x == p.b));
 

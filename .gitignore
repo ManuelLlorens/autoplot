@@ -1,1 +1,4 @@
 /target
+__pycache__/
+/tools/.pr.md
+/tools/pr-extra.md

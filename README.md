@@ -1,11 +1,12 @@
 # autoplot
 
-Librería de Typst que estudia y representa funciones de forma automática. Se publica como `@mates/autoplot` en typx.
+Typst package that graphs and studies functions automatically. MIT licence.
 
-- `src/`, `tests/`: el plugin WebAssembly, en Rust
-- `paquete/`: el paquete de Typst (`lib.typ`, `typst.toml`, el `autoplot.wasm` compilado, ejemplos). Su [README](paquete/README.md) explica cómo se usa
+- `src/`, `tests/`: the WebAssembly plugin, in Rust
+- `paquete/`: the Typst package, exactly as it goes to Typst Universe (`packages/preview/autoplot/<version>/`). See its [README](paquete/README.md)
+- `examples/`: a longer demo
 
-## Compilar
+## Build
 
 ```sh
 cargo test --release
@@ -13,6 +14,6 @@ cargo build --release --target wasm32-unknown-unknown
 cp target/wasm32-unknown-unknown/release/autoplot.wasm paquete/
 ```
 
-## Versiones
+## Versions
 
-Las publicadas en typx no se modifican: para cambiar algo se sube `version` en `paquete/typst.toml` y los `@mates/autoplot:x.y.z` del paquete.
+Published versions are never changed: raise `version` in `paquete/typst.toml` and in every `autoplot:x.y.z`.

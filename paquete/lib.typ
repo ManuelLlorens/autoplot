@@ -1,15 +1,17 @@
-// autoplot: la gráfica y el estudio de una función, sin dar rangos ni dominios.
+// autoplot: the graph and the study of a function, with no ranges or domains to give.
 //
-//   #import "@mates/autoplot:0.3.2": *
+//   #import "@preview/autoplot:0.4.0": autoplot
 //   #autoplot($x^3 / (x^2 - 1)$)
-//   #autoplot($x e^(-x)$, estudio: true)
+//   #autoplot($x e^(-x)$, study: true)
 //   #autoplot($x^2$, $x + 2$, areas: true)
 //
-// Los cálculos los hace autoplot.wasm (fuente en D:\CSMB\autoplot); aquí solo se escribe y se dibuja.
+// autoplot.wasm does the maths (Rust, see the repository); this file only writes and draws.
+
+#import "lang.typ": languages
 
 #let _motor = plugin("autoplot.wasm")
 
-// ───────────── De una fórmula de Typst a texto ─────────────
+// ───────────── From a Typst formula to plain text ─────────────
 
 #let _texto(it) = {
   if type(it) == str { return it }
@@ -35,87 +37,124 @@
     " cases:" + it.children.map(fila => {
       let partes = if repr(fila.func()) == "sequence" { fila.children } else { (fila,) }
       let i = partes.position(p => repr(p.func()) == "align-point")
-      if i == none { i = partes.position(p => repr(p.func()) == "text" and p.text.contains("si")) }
-      if i == none { panic("autoplot: cada trozo necesita su condición: cases(x^2 & \"si\" x<1, …)") }
+      let palabra = regex("^\s*(if|si|se|wenn|baldin)\b")
+      if i == none { i = partes.position(p => repr(p.func()) == "text" and p.text.contains(palabra)) }
+      if i == none { panic("autoplot: every piece needs its condition: cases(x^2 & \"if\" x<1, …)") }
       let junta(v) = v.filter(p => repr(p.func()) != "align-point").map(_texto).join("")
-      junta(partes.slice(0, i)) + " @ " + junta(partes.slice(i))
+      junta(partes.slice(0, i)) + " @ " + junta(partes.slice(i)).replace(palabra, "")
     }).join(" # ")
   } else if n == "op" { " " + _texto(it.text) + " " }
   else if n == "styled" { _texto(it.child) }
-  else { panic("autoplot: no sé leer «" + n + "» dentro de la fórmula") }
+  else { panic("autoplot: cannot read '" + n + "' inside a formula") }
 }
 
-/// Los datos calculados, por si se quieren usar aparte: un estudio por función, los cortes y los ejes.
+/// The computed data, in case you want to use it yourself: one study per function, the intersections and the axes.
 ///
-/// - funciones (content, str): Cada función de x, como fórmula (`$x^2 - 1$`) o como texto (`"x^2 - 1"`).
-#let datos(..funciones, estudio: true, areas: false, ordenes: ()) = json(_motor.plot_all(
-  bytes(funciones.pos().map(_texto).join("\u{1}")),
-  bytes(((if estudio { ("estudio",) } else { () }) + (if areas { ("areas",) } else { () }) + ordenes).join(" ", default: "")),
+/// - functions (content, str): Each function of x, as a formula (`$x^2 - 1$`) or as text (`"x^2 - 1"`).
+/// - study (bool): Look for exact forms (roots, e, logarithms) of every number.
+/// - areas (bool): Also compute the regions between the graphs.
+#let data(..functions, study: true, areas: false, commands: ()) = json(_motor.plot_all(
+  bytes(functions.pos().map(_texto).join("\u{1}")),
+  bytes(((if study { ("estudio",) } else { () }) + (if areas { ("areas",) } else { () }) + commands).join(" ", default: "")),
 ))
 
-// ───────────── Elementos que se añaden a la gráfica ─────────────
+/// `data`, en español.
+#let datos(..funciones, estudio: true, areas: false) = data(..funciones, study: estudio, areas: areas)
 
-/// Una función con su propio trazo o nombre.
-///
-/// - formula (content, str): Como las que se pasan directamente a `autoplot`.
-/// - trazo (auto, stroke): Color, grosor y punteado: `red`, `2pt`, `(paint: red, dash: "dashed")`.
-/// - nombre (auto, content): Lo que se lee en la leyenda.
-#let funcion(formula, trazo: auto, nombre: auto) = (autoplot: "funcion", formula: formula, trazo: trazo, nombre: nombre)
+// ───────────── Elements added to the graph ─────────────
 
-/// Un punto. La ventana se agranda para que se vea.
+// English values are turned into the internal (Spanish) ones; the Spanish ones are accepted as they are
+#let _valores = (cross: "cruz", outside: "fuera", below: "debajo", above: "encima", box: "caja",
+  disc: "disco", hollow: "hueco", square: "cuadrado", diamond: "rombo")
+#let _valor(v) = if type(v) != str { v } else if v == "cross" { "cruz" } else { _valores.at(v, default: v) }
+// As a point shape, "cross" is the marker, not the axes style
+#let _forma(v) = if v == "cross" { "cruz" } else { _valor(v) }
+
+/// A function with its own stroke or name.
 ///
-/// - x (float): Abscisa.
-/// - y (float): Ordenada.
-/// - etiqueta (none, content): Texto junto al punto.
-/// - color (color): Color de la marca.
-/// - forma (str): `"disco"`, `"hueco"`, `"cruz"`, `"cuadrado"` o `"rombo"`.
-/// - tam (length): Radio de la marca.
-/// - posicion (auto, alignment): Dónde va la etiqueta (`top`, `bottom + left`…); `auto` busca un hueco.
-#let punto(x, y, etiqueta: none, color: black, forma: "disco", tam: 2.2pt, posicion: auto, leyenda: none) = (
-  autoplot: "punto", x: x, y: y, etiqueta: etiqueta, color: color, forma: forma, tam: tam, posicion: posicion, leyenda: leyenda)
+/// - formula (content, str): Like the ones passed directly to `autoplot`.
+/// - stroke (auto, stroke): Colour, thickness and dash: `red`, `2pt`, `(paint: red, dash: "dashed")`.
+/// - name (auto, content): What the legend says.
+#let graph(formula, stroke: auto, name: auto) = (autoplot: "funcion", formula: formula, trazo: stroke, nombre: name)
+
+/// A point. The window grows so that it can be seen.
+///
+/// - x (float): Abscissa.
+/// - y (float): Ordinate.
+/// - label (none, content): Text next to the point.
+/// - color (color): Colour of the marker.
+/// - shape (str): `"disc"`, `"hollow"`, `"cross"`, `"square"` or `"diamond"`.
+/// - size (length): Radius of the marker.
+/// - position (auto, alignment): Where the label goes (`top`, `bottom + left`…); `auto` looks for room.
+/// - legend (none, content): Entry in the legend.
+#let point(x, y, label: none, color: black, shape: "disc", size: 2.2pt, position: auto, legend: none) = (
+  autoplot: "punto", x: x, y: y, etiqueta: label, color: color, forma: _forma(shape), tam: size, posicion: position, leyenda: legend)
 
 #let _linea(clase, a, b, trazo, etiqueta, posicion, leyenda) = (
   autoplot: clase, a: a, b: b, trazo: trazo, etiqueta: etiqueta, posicion: posicion, leyenda: leyenda)
 
-/// El segmento que une dos puntos `(x, y)`.
-#let segmento(a, b, trazo: auto, etiqueta: none, posicion: auto, leyenda: none) = _linea("segmento", a, b, trazo, etiqueta, posicion, leyenda)
+/// The segment joining two points `(x, y)`.
+#let segment(a, b, stroke: auto, label: none, position: auto, legend: none) = _linea("segmento", a, b, stroke, label, position, legend)
 
-/// La recta que pasa por dos puntos `(x, y)`.
-#let recta(a, b, trazo: auto, etiqueta: none, posicion: auto, leyenda: none) = _linea("recta", a, b, trazo, etiqueta, posicion, leyenda)
+/// The straight line through two points `(x, y)`.
+#let line-through(a, b, stroke: auto, label: none, position: auto, legend: none) = _linea("recta", a, b, stroke, label, position, legend)
 
-/// La recta vertical `x = valor`.
-#let vertical(x, trazo: auto, etiqueta: none, posicion: auto, leyenda: none) = _linea("vertical", (x, 0), none, trazo, etiqueta, posicion, leyenda)
+/// The vertical line `x = value`.
+#let vline(x, stroke: auto, label: none, position: auto, legend: none) = _linea("vertical", (x, 0), none, stroke, label, position, legend)
 
-/// La recta horizontal `y = valor`.
-#let horizontal(y, trazo: auto, etiqueta: none, posicion: auto, leyenda: none) = _linea("horizontal", (0, y), none, trazo, etiqueta, posicion, leyenda)
+/// The horizontal line `y = value`.
+#let hline(y, stroke: auto, label: none, position: auto, legend: none) = _linea("horizontal", (0, y), none, stroke, label, position, legend)
 
-/// Un vector: `vector(hasta)` sale del origen; `vector(desde, hasta)`, de donde se diga.
-#let vector(..puntos, trazo: auto, etiqueta: none, posicion: auto, leyenda: none) = {
-  let p = puntos.pos()
+/// A vector: `arrow-to(end)` starts at the origin; `arrow-to(start, end)`, wherever you say.
+#let arrow-to(..points, stroke: auto, label: none, position: auto, legend: none) = {
+  let p = points.pos()
   let (a, b) = if p.len() == 1 { ((0, 0), p.first()) } else { (p.at(0), p.at(1)) }
-  _linea("vector", a, b, trazo, etiqueta, posicion, leyenda)
+  _linea("vector", a, b, stroke, label, position, legend)
 }
 
-/// Un texto en las coordenadas `(x, y)`.
+/// A text at the coordinates `(x, y)`.
 ///
-/// - posicion (alignment): De qué lado del punto queda (`top`, `bottom + left`…); por defecto, centrado.
-/// - fondo (auto, str, none): `"caja"`, `"halo"` o `none`; `auto`, el de las etiquetas (`fondo-etiquetas`).
-#let texto(x, y, cuerpo, posicion: center + horizon, fondo: auto) = (autoplot: "texto", x: x, y: y, cuerpo: cuerpo, posicion: posicion, fondo: fondo, leyenda: none)
+/// - position (alignment): On which side of the point it goes (`top`, `bottom + left`…); centred by default.
+/// - fill (auto, str, none): `"box"`, `"halo"` or `none`; `auto`, the one of the labels (`label-fill`).
+#let note(x, y, body, position: center + horizon, fill: auto) = (autoplot: "texto", x: x, y: y, cuerpo: body, posicion: position, fondo: _valor(fill), leyenda: none)
 
-/// Una zona sombreada: franja vertical (`x`), horizontal (`y`) o rectángulo (las dos).
-#let franja(x: auto, y: auto, color: rgb("#1f77b4").transparentize(85%), leyenda: none) = (autoplot: "franja", x: x, y: y, color: color, leyenda: leyenda)
+/// A shaded region: vertical band (`x`), horizontal band (`y`) or rectangle (both).
+#let shade(x: auto, y: auto, color: rgb("#1f77b4").transparentize(85%), legend: none) = (autoplot: "franja", x: x, y: y, color: color, leyenda: legend)
 
-// ───────────── Escritura ─────────────
+// Los mismos elementos, en español
+
+/// Una función con su propio trazo o nombre.
+#let funcion(formula, trazo: auto, nombre: auto) = graph(formula, stroke: trazo, name: nombre)
+/// Un punto: `forma` es `"disco"`, `"hueco"`, `"cruz"`, `"cuadrado"` o `"rombo"`.
+#let punto(x, y, etiqueta: none, color: black, forma: "disco", tam: 2.2pt, posicion: auto, leyenda: none) = point(x, y, label: etiqueta, color: color, shape: forma, size: tam, position: posicion, legend: leyenda)
+/// El segmento que une dos puntos.
+#let segmento(a, b, trazo: auto, etiqueta: none, posicion: auto, leyenda: none) = _linea("segmento", a, b, trazo, etiqueta, posicion, leyenda)
+/// La recta que pasa por dos puntos.
+#let recta(a, b, trazo: auto, etiqueta: none, posicion: auto, leyenda: none) = _linea("recta", a, b, trazo, etiqueta, posicion, leyenda)
+/// La recta vertical `x = valor`.
+#let vertical(x, trazo: auto, etiqueta: none, posicion: auto, leyenda: none) = vline(x, stroke: trazo, label: etiqueta, position: posicion, legend: leyenda)
+/// La recta horizontal `y = valor`.
+#let horizontal(y, trazo: auto, etiqueta: none, posicion: auto, leyenda: none) = hline(y, stroke: trazo, label: etiqueta, position: posicion, legend: leyenda)
+/// Un vector: `vector(hasta)` o `vector(desde, hasta)`.
+#let vector(..puntos, trazo: auto, etiqueta: none, posicion: auto, leyenda: none) = arrow-to(..puntos.pos(), stroke: trazo, label: etiqueta, position: posicion, legend: leyenda)
+/// Un texto en las coordenadas `(x, y)`; `fondo` es `"caja"`, `"halo"` o `none`.
+#let texto(x, y, cuerpo, posicion: center + horizon, fondo: auto) = note(x, y, cuerpo, position: posicion, fill: fondo)
+/// Una zona sombreada.
+#let franja(x: auto, y: auto, color: rgb("#1f77b4").transparentize(85%), leyenda: none) = shade(x: x, y: y, color: color, legend: leyenda)
+
+// ───────────── Writing ─────────────
 
 #let _m(s) = eval(s, mode: "math")
-#let _intervalo(a, b, ia: false, ib: false) = {
-  let sep = if a.s.contains("\"") or b.s.contains("\"") { "\";\" " } else { ", " }
-  (if ia { "[" } else { "(" }) + a.s + sep + b.s + (if ib { "]" } else { ")" })
+// With decimal commas, the separator of intervals and points becomes ";" next to a decimal number
+#let _sep(t, a, b) = if t.decimal == "," and (a.contains("\"") or b.contains("\"")) { "\";\" " } else { ", " }
+#let _intervalo(tx, a, b, ia: false, ib: false) = {
+  let abre = if ia { "[" } else if tx.open { "]" } else { "(" }
+  let cierra = if ib { "]" } else if tx.open { "[" } else { ")" }
+  // As symbols with `lr`, so that reversed brackets still size and space well
+  if tx.open { "lr(\\" + abre + " " + a.s + _sep(tx, a.s, b.s) + b.s + " \\" + cierra + ")" }
+  else { abre + a.s + _sep(tx, a.s, b.s) + b.s + cierra }
 }
-#let _punto(x, y) = {
-  let sep = if x.s.contains("\"") or y.s.contains("\"") { "\";\" " } else { ", " }
-  "(" + x.s + sep + y.s + ")"
-}
+#let _punto(tx, x, y) = "(" + x.s + _sep(tx, x.s, y.s) + y.s + ")"
 #let _ecuacion(v, x) = v + (if x.exact { " = " } else { " approx " }) + x.s
 #let _recta(m, n) = {
   let mx = if m.s == "1" { "x" } else if m.s == "-1" { "-x" } else { m.s + " x" }
@@ -147,14 +186,14 @@
 } else if estilo == "halo" {
   box(inset: 1pt, { place(top + left, { set text(stroke: 2.4pt + white); c }); c })
 } else if estilo == none { box(inset: 1pt, c) } else {
-  panic("autoplot: el fondo es \"caja\", \"halo\" o none")
+  panic("autoplot: a fill is \"box\", \"halo\" or none")
 }
 
 // La caja de un rótulo es la de sus letras de verdad (paréntesis, fracciones y raíces incluidos)
 #let _fondo(c, estilo) = _caja({ set text(top-edge: "bounds", bottom-edge: "bounds"); c }, estilo)
 
 // Marcas cada `paso`, escritas en múltiplos de π cuando el paso lo es
-#let _marcas(paso, lo, hi) = {
+#let _marcas(paso, lo, hi, coma) = {
   let r = paso / calc.pi * 12
   let en-pi = calc.abs(r - calc.round(r)) < 1e-9
   range(int(calc.ceil(lo / paso - 1e-9)), int(calc.floor(hi / paso + 1e-9)) + 1).filter(k => k != 0).map(k => {
@@ -167,7 +206,7 @@
       if q == 1 { arriba } else { "(" + arriba + ")/" + str(q) }
     } else {
       let d = str(calc.round(v, digits: 6)).replace("−", "-")
-      if d.contains(".") { "\"" + d.replace(".", ",").replace("-", "−") + "\"" } else { d }
+      if d.contains(".") { "\"" + d.replace(".", coma).replace("-", "−") + "\"" } else { d }
     }
     (v, t)
   })
@@ -180,7 +219,7 @@
   else if forma == "cuadrado" { rect(width: 2 * r, height: 2 * r, fill: color) }
   else if forma == "rombo" { polygon(fill: color, (r, -0.3 * r), (2.3 * r, r), (r, 2.3 * r), (-0.3 * r, r)) }
   else if forma == "cruz" { box(width: 2 * r, height: 2 * r, { place(line(start: (0pt, 0pt), end: (2 * r, 2 * r), stroke: t)); place(line(start: (0pt, 2 * r), end: (2 * r, 0pt), stroke: t)) }) }
-  else { panic("autoplot: forma de punto desconocida: " + forma) }
+  else { panic("autoplot: unknown point shape: " + forma) }
 }
 
 #let _dibujo(d, w, h, op) = {
@@ -193,8 +232,8 @@
   // Dónde se escriben los números de cada eje
   let ox = if fuera { 0pt } else { calc.max(0pt, calc.min(w, px(0))) }
   let oy = if fuera { h } else { calc.max(0pt, calc.min(h, py(0))) }
-  let xticks = if op.paso-x == auto { d.xticks } else { _marcas(op.paso-x, x0, x1) }
-  let yticks = if op.paso-y == auto { d.yticks } else { _marcas(op.paso-y, y0, y1) }
+  let xticks = if op.paso-x == auto { d.xticks } else { _marcas(op.paso-x, x0, x1, op.tx.decimal) }
+  let yticks = if op.paso-y == auto { d.yticks } else { _marcas(op.paso-y, y0, y1, op.tx.decimal) }
   let pon(dx, dy, c) = place(top + left, dx: dx, dy: dy, c)
   let raya(a, b, s) = pon(0pt, 0pt, line(start: a, end: b, stroke: s))
   // Un rótulo colocado respecto a un punto: (ax, ay) en 0, 0.5 o 1
@@ -281,7 +320,7 @@
       if x0 < 0 and x1 > 0 { raya((px(0), 0pt), (px(0), h), 0.5pt + luma(150)) }
       raya((0pt, h), (w, h), 0.6pt)
       raya((0pt, 0pt), (0pt, h), 0.6pt)
-    } else if op.ejes != none { panic("autoplot: ejes es \"cruz\", \"fuera\" o none") }
+    } else if op.ejes != none { panic("autoplot: axes is \"cross\", \"outside\" or none") }
     if op.ejes != none and op.numeros == "debajo" { numeros-ejes }
 
     for (k, f) in d.funcs.enumerate() {
@@ -364,16 +403,16 @@
     let puntos = op.elementos.filter(e => e.autoplot == "punto")
     for e in puntos { disco(e.x, e.y, e.color, r: e.tam, forma: e.forma) }
     if op.ejes != none and op.numeros == "encima" { numeros-ejes }
-    else if op.numeros not in ("encima", "debajo") { panic("autoplot: numeros es \"encima\" o \"debajo\"") }
+    else if op.numeros not in ("encima", "debajo") { panic("autoplot: numbers is \"above\" or \"below\"") }
 
     // Etiquetas: (x, y, texto, preferida arriba, posición fijada)
     let coords = if op.coordenadas == auto { op.rotulos and not varias } else { op.coordenadas }
     let cruces = if op.coordenadas == false or d.crosses.len() > 8 { () } else { d.crosses }
-    let etiquetas = cruces.map(e => (e.x.v, e.y.v, _m(_punto(e.x, e.y)), true, auto))
+    let etiquetas = cruces.map(e => (e.x.v, e.y.v, _m(_punto(op.tx, e.x, e.y)), true, auto))
     if coords {
       for f in d.funcs {
-        etiquetas += f.extrema.map(e => (e.x.v, e.y.v, _m(_punto(e.x, e.y)), e.kind == 1, auto))
-        etiquetas += f.inflections.filter(e => not d.crosses.any(c => c.x.s == e.x.s)).map(e => (e.x.v, e.y.v, _m(_punto(e.x, e.y)), true, auto))
+        etiquetas += f.extrema.map(e => (e.x.v, e.y.v, _m(_punto(op.tx, e.x, e.y)), e.kind == 1, auto))
+        etiquetas += f.inflections.filter(e => not d.crosses.any(c => c.x.s == e.x.s)).map(e => (e.x.v, e.y.v, _m(_punto(op.tx, e.x, e.y)), true, auto))
       }
     }
     etiquetas += puntos.filter(e => e.etiqueta != none).map(e => (e.x, e.y, e.etiqueta, true, e.posicion))
@@ -630,13 +669,13 @@
   out
 }
 
-#let _tabla(d, nombre, tramos, derivada, simbolos, especiales) = {
+#let _tabla(tx, d, nombre, tramos, derivada, simbolos, especiales) = {
   let en-dominio(x) = d.domain.any(p => (p.a.v == none or x.v > p.a.v) and (p.b.v == none or x.v < p.b.v)
     or (p.ina and p.a.s == x.s) or (p.inb and p.b.s == x.s))
   let cols = _columnas(tramos).map(c => {
     if "tramo" in c {
       let t = c.tramo
-      (_m(_intervalo(t.a, t.b)),
+      (_m(_intervalo(tx, t.a, t.b)),
         _m(if t.sign > 0 { "+" } else if t.sign < 0 { "-" } else { "0" }),
         if t.sign > 0 { simbolos.at(0) } else if t.sign < 0 { simbolos.at(1) } else { [—] })
     } else {
@@ -667,7 +706,7 @@
 }
 
 // Los tramos de cada signo, escritos como intervalos. Dos seguidos se unen si la derivada vale 0 entre ambos
-#let _resumen(tramos, verbos) = {
+#let _resumen(tx, tramos, verbos) = {
   for (signo, verbo) in ((1, verbos.at(0)), (-1, verbos.at(1))) {
     let juntos = ()
     for t in tramos.filter(t => t.sign == signo) {
@@ -676,7 +715,7 @@
       else { juntos.push(t) }
     }
     if juntos.len() > 0 {
-      block(spacing: 0.65em)[#verbo en #_m(juntos.map(t => _intervalo(t.a, t.b)).join(" union "))]
+      block(spacing: 0.65em)[#verbo #_m(juntos.map(t => _intervalo(tx, t.a, t.b)).join(" union "))]
     }
   }
 }
@@ -685,13 +724,13 @@
 
 #let _seccion(t) = block(above: 1.1em, below: 0.6em, strong(t))
 
-#let _estudio(d, nombre) = {
-  let periodo = if d.period != none [ (se estudia un periodo, $T = #_m(d.period)$)]
+#let _estudio(tx, d, nombre) = {
+  let periodo = if d.period != none [ (#tx.one-period, $T = #_m(d.period)$)]
   math.equation(block: true, _m(nombre + "(x) = " + d.formula).body)
   let dn = _m(nombre)
 
-  _seccion[Dominio]
-  let dom = d.domain.map(p => _intervalo(p.a, p.b, ia: p.ina, ib: p.inb)).join(" union ")
+  _seccion(tx.domain)
+  let dom = d.domain.map(p => _intervalo(tx, p.a, p.b, ia: p.ina, ib: p.inb)).join(" union ")
   if d.period != none {
     // Lo que falta de [0, T) en cada periodo
     let t = d.domain
@@ -702,7 +741,7 @@
       let fuera = t.slice(1).map(p => p.a.s)
       if not t.first().ina { fuera.insert(0, "0") }
       $"Dom" #dn = RR without {#_m(fuera.map(x => if x == "0" { "k dot " + d.period } else { x + " + k dot " + d.period }).join(", ")) : k in ZZ}$
-    } else [En cada periodo: $#_m(dom)$]
+    } else [#tx.per-period $#_m(dom)$]
   }
   else if d.domain.len() == 1 and d.domain.first().a.v == none and d.domain.first().b.v == none { $"Dom" #dn = RR$ }
   else if d.domain.len() == 2 and d.domain.at(0).a.v == none and d.domain.at(1).b.v == none and d.domain.at(0).b.s == d.domain.at(1).a.s and not d.domain.at(0).inb and not d.domain.at(1).ina {
@@ -710,111 +749,107 @@
   } else { $"Dom" #dn = #_m(dom)$ }
   periodo
 
-  _seccion[Simetría]
-  if d.symmetry == 1 [Par, $#dn (-x) = #dn (x)$: simétrica respecto del eje $y$.]
-  else if d.symmetry == -1 [Impar, $#dn (-x) = -#dn (x)$: simétrica respecto del origen.]
-  else [No es par ni impar.]
-  if d.period != none [ Periódica de periodo $#_m(d.period)$.]
+  _seccion(tx.symmetry)
+  if d.symmetry == 1 [#tx.even, $#dn (-x) = #dn (x)$: #tx.even-about.]
+  else if d.symmetry == -1 [#tx.odd, $#dn (-x) = -#dn (x)$: #tx.odd-about.]
+  else [#tx.neither]
+  if d.period != none [ #tx.periodic $#_m(d.period)$.]
 
-  _seccion[Puntos de corte]
-  let cortes = d.zeros.map(x => _m(_punto(x, (s: "0"))))
-  [Eje $x$: #if d.zero_pieces.len() > 0 [toda la función vale 0 en #d.zero_pieces.map(p => _m(_intervalo(p.a, p.b))).join([, ]).] else if cortes.len() > 0 [#cortes.join([, ]).] else [no lo corta.] \ ]
-  [Eje $y$: #if d.ycut != none [#_m(_punto((s: "0"), d.ycut)).] else [no lo corta.]]
+  _seccion(tx.intercepts)
+  let cortes = d.zeros.map(x => _m(_punto(tx, x, (s: "0"))))
+  [#tx.x-axis: #if d.zero_pieces.len() > 0 [#tx.all-zero #d.zero_pieces.map(p => _m(_intervalo(tx, p.a, p.b))).join([, ]).] else if cortes.len() > 0 [#cortes.join([, ]).] else [#tx.no-cut] \ ]
+  [#tx.y-axis: #if d.ycut != none [#_m(_punto(tx, (s: "0"), d.ycut)).] else [#tx.no-cut]]
 
-  _seccion[Asíntotas]
+  _seccion(tx.asymptotes)
   let lineas = ()
   for v in d.vertical {
     let lados = ()
     if v.left != none and v.left.ends-with("oo") { lados.push($lim_(x -> #_m(v.x.s)^-) #dn (x) = #_m(v.left)$) }
     if v.right != none and v.right.ends-with("oo") { lados.push($lim_(x -> #_m(v.x.s)^+) #dn (x) = #_m(v.right)$) }
-    lineas.push([Vertical #_m(_ecuacion("x", v.x)): #lados.join([, ])])
+    lineas.push([#tx.vertical #_m(_ecuacion("x", v.x)): #lados.join([, ])])
   }
-  for (lista, nombre, recta) in ((d.horizontal, "Horizontal", r => _ecuacion("y", r.y)), (d.oblique, "Oblicua", r => _recta(r.m, r.n))) {
+  for (lista, clase, recta) in ((d.horizontal, tx.horizontal, r => _ecuacion("y", r.y)), (d.oblique, tx.oblique, r => _recta(r.m, r.n))) {
     if lista.len() == 2 and recta(lista.at(0)) == recta(lista.at(1)) {
-      lineas.push([#nombre #_m(recta(lista.at(0))) cuando $x -> plus.minus oo$])
+      lineas.push([#clase #_m(recta(lista.at(0))) #tx.as-x $x -> plus.minus oo$])
     } else {
-      for r in lista { lineas.push([#nombre #_m(recta(r)) cuando $x -> #_m(if r.side > 0 { "+oo" } else { "-oo" })$]) }
+      for r in lista { lineas.push([#clase #_m(recta(r)) #tx.as-x $x -> #_m(if r.side > 0 { "+oo" } else { "-oo" })$]) }
     }
   }
-  if lineas.len() == 0 [No tiene.] else { list(..lineas) }
+  if lineas.len() == 0 [#tx.none-found] else { list(..lineas) }
 
-  _seccion[Monotonía y extremos relativos]
+  _seccion(tx.monotony)
   $ #dn '(x) = #_m(d.d1) $
-  let extremos = d.extrema.map(e => (x: e.x, nombre: if e.kind == 1 [Máx.] else [Mín.]))
-  _tabla(d, nombre, d.mono, $#dn '(x)$, ($arrow.tr$, $arrow.br$), extremos)
-  _resumen(d.mono, ([Crece], [Decrece]))
-  if d.extrema.len() == 0 [No tiene extremos relativos.]
-  else { list(..d.extrema.map(e => [#if e.kind == 1 [Máximo] else [Mínimo] relativo en #_m(_punto(e.x, e.y))])) }
+  let extremos = d.extrema.map(e => (x: e.x, nombre: [#if e.kind == 1 { tx.max } else { tx.min }]))
+  _tabla(tx, d, nombre, d.mono, $#dn '(x)$, ($arrow.tr$, $arrow.br$), extremos)
+  _resumen(tx, d.mono, ([#tx.increasing], [#tx.decreasing]))
+  if d.extrema.len() == 0 [#tx.no-extrema]
+  else { list(..d.extrema.map(e => [#if e.kind == 1 { tx.rel-max } else { tx.rel-min } #_m(_punto(tx, e.x, e.y))])) }
 
-  _seccion[Curvatura y puntos de inflexión]
+  _seccion(tx.curvature)
   $ #dn ''(x) = #_m(d.d2) $
-  _tabla(d, nombre, d.curv, $#dn ''(x)$, ($union$, $inter$), d.inflections.map(e => (x: e.x, nombre: [P. I.])))
-  _resumen(d.curv, ([Es convexa ($union$)], [Es cóncava ($inter$)]))
-  if d.inflections.len() == 0 [No tiene puntos de inflexión.]
-  else [Puntos de inflexión: #d.inflections.map(e => _m(_punto(e.x, e.y))).join([, ]).]
+  _tabla(tx, d, nombre, d.curv, $#dn ''(x)$, ($union$, $inter$), d.inflections.map(e => (x: e.x, nombre: [#tx.inflection])))
+  _resumen(tx, d.curv, ([#tx.convex ($union$):], [#tx.concave ($inter$):]))
+  if d.inflections.len() == 0 [#tx.no-inflections]
+  else [#tx.inflections #d.inflections.map(e => _m(_punto(tx, e.x, e.y))).join([, ]).]
 }
 
-/// La gráfica de una o varias funciones de x, con sus rangos elegidos solos; con `estudio: true`, antes sus resultados.
-/// Todo lo demás es opcional.
+// Nombres en español de los parámetros
+#let _alias = (estudio: "study", ancho: "width", alto: "height", rejilla: "grid", paso-x: "x-step", paso-y: "y-step",
+  ejes: "axes", borde: "frame", nombres: "axis-labels", numeros: "numbers", fondo-numeros: "number-fill",
+  fondo-etiquetas: "label-fill", coordenadas: "coordinates", marcas: "marks", asintotas: "asymptotes", trazo: "stroke",
+  colores: "colors", leyenda: "legend", letra: "text-size", idioma: "lang", terminos: "terms")
+
+/// The graph of one or several functions of x, with ranges chosen automatically; with `study: true`, its results first.
+/// Everything else is optional. Spanish parameter names (`estudio`, `ancho`, `rejilla`…) are accepted too.
 ///
-/// - funciones (content, str, dictionary): De una a cuatro fórmulas (`$x^2 - 1$`, `"x^2 - 1"` o `funcion(…)`) y, mezclados, los elementos que se quieran añadir: `punto`, `segmento`, `recta`, `vertical`, `horizontal`, `vector`, `texto`, `franja`.
-/// - estudio (bool): Dominio, simetría, cortes, asíntotas, monotonía, curvatura y gráfica.
-/// - ancho (relative): Ancho de la gráfica.
-/// - alto (length): Alto de la gráfica.
-/// - rejilla (bool, stroke): Rejilla detrás de la gráfica.
-/// - areas (bool, color): Rellena los recintos entre gráficas.
-/// - x (auto, array): Ventana horizontal `(desde, hasta)`.
-/// - y (auto, array): Ventana vertical `(desde, hasta)`.
-/// - paso-x (auto, float): Separación de las marcas del eje x (`calc.pi / 2`, `0.5`…).
-/// - paso-y (auto, float): Lo mismo en el eje y.
-/// - ejes (str, none): `"cruz"` (por el origen), `"fuera"` (abajo y a la izquierda) o `none`.
-/// - borde (bool, stroke): Marco alrededor del dibujo.
-/// - nombres (array): Los rótulos de los ejes.
-/// - numeros (str): Los números de los ejes, `"debajo"` o `"encima"` de las curvas.
-/// - fondo-numeros (str, none): `"halo"` (borde blanco), `"caja"` (traslúcida) o `none`.
-/// - fondo-etiquetas (str, none): Lo mismo para las etiquetas de los puntos.
-/// - coordenadas (auto, bool): Escribir las coordenadas de los puntos notables; `auto`, solo en el estudio.
-/// - marcas (bool): Dibujar los puntos notables.
-/// - asintotas (bool, stroke): Dibujar las asíntotas, y con qué trazo.
-/// - trazo (auto, stroke, array): Trazo de las curvas; con una lista, uno para cada una.
-/// - colores (array): Colores de las curvas.
-/// - letra (auto, length): Tamaño de letra de todo (`14pt`, `1.3em`); en la gráfica, los rótulos van en proporción.
-/// - leyenda (auto, none, alignment): `auto`, debajo si hay varias; una esquina (`top + left`) la mete en el dibujo.
+/// - items (content, str, dictionary): One to four formulas (`$x^2 - 1$`, `"x^2 - 1"` or `graph(…)`) and, mixed with them, the elements to add: `point`, `segment`, `line-through`, `vline`, `hline`, `arrow-to`, `note`, `shade`.
+/// - study (bool): Domain, symmetry, intercepts, asymptotes, monotonicity, concavity and graph.
+/// - width (relative): Width of the graph.
+/// - height (length): Height of the graph.
+/// - grid (bool, stroke): Grid behind the graph.
+/// - areas (bool, color): Fill the regions enclosed by the graphs.
+/// - x (auto, array): Horizontal window `(from, to)`.
+/// - y (auto, array): Vertical window `(from, to)`.
+/// - x-step (auto, float): Distance between ticks on the x axis (`calc.pi / 2`, `0.5`…).
+/// - y-step (auto, float): The same on the y axis.
+/// - axes (str, none): `"cross"` (through the origin), `"outside"` (bottom and left) or `none`.
+/// - frame (bool, stroke): Frame around the drawing.
+/// - axis-labels (array): The names of the axes.
+/// - numbers (str): Axis numbers `"below"` or `"above"` the curves.
+/// - number-fill (str, none): `"halo"` (white outline), `"box"` (translucent) or `none`.
+/// - label-fill (str, none): The same for the labels of the points.
+/// - coordinates (auto, bool): Write the coordinates of the notable points; `auto`, only in the study.
+/// - marks (bool): Draw the notable points.
+/// - asymptotes (bool, stroke): Draw the asymptotes, and with which stroke.
+/// - stroke (auto, stroke, array): Stroke of the curves; with a list, one for each.
+/// - colors (array): Colours of the curves.
+/// - text-size (auto, length): Size of all the text (`14pt`, `1.3em`).
+/// - legend (auto, none, alignment): `auto`, below when there are several; a corner (`top + left`) puts it inside.
+/// - lang (auto, str): Language of the texts; `auto` follows `text.lang`. en, es, ca, fr, pt, de, it, gl, eu.
+/// - terms (dictionary): Replaces any of those texts, e.g. `(convex: "Convex", concave: "Concave")`.
 /// ```typst
-/// #autoplot($x^3 / (x^2 - 1)$, estudio: true)
+/// #autoplot($x^3 / (x^2 - 1)$, study: true)
 /// #autoplot($x^2$, $x + 2$, areas: true)
-/// #autoplot($x^2$, punto(1, 1, etiqueta: $P$), recta((1, 1), (2, 3)), ejes: "fuera", borde: true)
+/// #autoplot($x^2$, point(1, 1, label: $P$), line-through((1, 1), (2, 3)), axes: "outside", frame: true)
 /// ```
-#let autoplot(
-  ..funciones,
-  estudio: false,
-  ancho: 85%,
-  alto: 7cm,
-  rejilla: false,
-  areas: false,
-  x: auto,
-  y: auto,
-  paso-x: auto,
-  paso-y: auto,
-  ejes: "cruz",
-  borde: false,
-  nombres: ($x$, $y$),
-  numeros: "debajo",
-  fondo-numeros: none,
-  fondo-etiquetas: "caja",
-  coordenadas: auto,
-  marcas: true,
-  asintotas: true,
-  trazo: auto,
-  colores: _colores,
-  leyenda: auto,
-  letra: auto,
-) = {
-  if funciones.named().len() > 0 { panic("autoplot: parámetro desconocido: " + funciones.named().keys().join(", ")) }
+#let autoplot(..items) = {
+  let o = (
+    study: false, width: 85%, height: 7cm, grid: false, areas: false, x: auto, y: auto, x-step: auto, y-step: auto,
+    axes: "cross", frame: false, axis-labels: ($x$, $y$), numbers: "below", number-fill: none, label-fill: "box",
+    coordinates: auto, marks: true, asymptotes: true, stroke: auto, colors: _colores, legend: auto, text-size: auto,
+    lang: auto, terms: (:),
+  )
+  for (k, v) in items.named() {
+    let nombre = _alias.at(k, default: k)
+    if nombre not in o { panic("autoplot: unknown argument: " + k) }
+    o.insert(nombre, v)
+  }
+  let (x, y) = (o.x, o.y)
+  let funciones = items
   let es-elemento(a) = type(a) == dictionary and "autoplot" in a
   let formulas = funciones.pos().filter(a => not es-elemento(a) or a.autoplot == "funcion")
   let elementos = funciones.pos().filter(a => es-elemento(a) and a.autoplot != "funcion")
-  if formulas.len() == 0 { panic("autoplot: hace falta al menos una función") }
+  if formulas.len() == 0 { panic("autoplot: at least one function is needed") }
   let estilos = formulas.map(f => if es-elemento(f) { (trazo: f.trazo, nombre: f.nombre) } else { (trazo: auto, nombre: auto) })
 
   // Lo que la ventana tiene que abarcar
@@ -828,41 +863,44 @@
     ordenes += ps.map(p => "p:" + num(p.at(0)) + ":" + num(p.at(1)))
   }
   // Si se van a escribir coordenadas, en su forma exacta
-  if coordenadas == true { ordenes.push("exacto") }
+  if o.coordinates == true { ordenes.push("exacto") }
   if x != auto { ordenes.push("x:" + num(x.at(0)) + ":" + num(x.at(1))) }
   if y != auto { ordenes.push("y:" + num(y.at(0)) + ":" + num(y.at(1))) }
+  let formulas = formulas.map(f => if es-elemento(f) { f.formula } else { f })
 
-  let d = datos(..formulas.map(f => if es-elemento(f) { f.formula } else { f }), estudio: estudio, areas: areas != false, ordenes: ordenes)
-  d.insert("estilos", estilos)
-  let op = (
-    elementos: elementos, rejilla: rejilla, areas: areas, paso-x: paso-x, paso-y: paso-y, ejes: ejes, borde: borde,
-    nombres: nombres, numeros: numeros, fondo-numeros: fondo-numeros, fondo-etiquetas: fondo-etiquetas,
-    coordenadas: coordenadas, marcas: marcas, asintotas: asintotas, trazo: trazo, colores: colores, leyenda: leyenda,
-    rotulos: estudio,
-  )
-
-  let salida = {
+  let salida = context {
+    let idioma = if o.lang == auto { text.lang } else { o.lang }
+    let tx = languages.at(idioma, default: languages.en) + o.terms
+    let extra = (if tx.decimal == "." { ("point",) } else { () }) + (if tx.sine == "sin" { ("sin",) } else { () })
+    let d = data(..formulas, study: o.study, areas: o.areas != false, commands: ordenes + extra)
+    d.insert("estilos", estilos)
+    let op = (
+      elementos: elementos, rejilla: o.grid, areas: o.areas, paso-x: o.x-step, paso-y: o.y-step, ejes: _valor(o.axes), borde: o.frame,
+      nombres: o.axis-labels, numeros: _valor(o.numbers), fondo-numeros: _valor(o.number-fill), fondo-etiquetas: _valor(o.label-fill),
+      coordenadas: o.coordinates, marcas: o.marks, asintotas: o.asymptotes, trazo: o.stroke, colores: o.colors, leyenda: o.legend,
+      rotulos: o.study, tx: tx,
+    )
     let ventana = d.funcs.find(f => f.window_only != none)
     if not d.complete or ventana != none {
       block(width: 100%, inset: 6pt, stroke: _rojo, radius: 3pt, text(fill: _rojo, size: 0.85em)[
-        #if ventana != none [Función oscilante no periódica: solo se estudia entre $#_m(ventana.window_only.at(0))$ y $#_m(ventana.window_only.at(1))$.]
-        #if not d.complete [*autoplot no puede asegurar que este resultado esté completo. Revísalo antes de usarlo.*]
+        #if ventana != none [#tx.oscillating $#_m(ventana.window_only.at(0))$ #tx.and-word $#_m(ventana.window_only.at(1))$.]
+        #if not d.complete [*#tx.incomplete*]
       ])
     }
-    if estudio {
-      for (k, f) in d.funcs.enumerate() { _estudio(f, _nombres.at(k)) }
+    if o.study {
+      for (k, f) in d.funcs.enumerate() { _estudio(tx, f, _nombres.at(k)) }
       if d.funcs.len() > 1 {
-        _seccion[Puntos de corte de las gráficas]
-        if d.crosses.len() == 0 [No se cortan.]
-        else [#d.crosses.map(e => _m(_punto(e.x, e.y))).join([, ]).]
+        _seccion(tx.crossings)
+        if d.crosses.len() == 0 [#tx.no-crossings]
+        else [#d.crosses.map(e => _m(_punto(tx, e.x, e.y))).join([, ]).]
       }
       block(breakable: false, {
-        _seccion[Gráfica]
-        _grafica(d, ancho, alto, op)
+        _seccion(tx.graph)
+        _grafica(d, o.width, o.height, op)
       })
     } else {
-      _grafica(d, ancho, alto, op)
+      _grafica(d, o.width, o.height, op)
     }
   }
-  if letra == auto { salida } else { text(size: letra, salida) }
+  if o.text-size == auto { salida } else { text(size: o.text-size, salida) }
 }

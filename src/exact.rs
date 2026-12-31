@@ -3,6 +3,14 @@
 /// Para dibujar solo la gráfica no hace falta buscar raíces, e ni logaritmos: esos textos no se enseñan.
 pub static QUICK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// Decimales con punto (en vez de coma) y «sin» (en vez de «sen»): lo decide el idioma del documento.
+pub static POINT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static SIN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn mark() -> &'static str {
+    if POINT.load(std::sync::atomic::Ordering::Relaxed) { "." } else { "," }
+}
+
 #[derive(Clone, Debug)]
 pub struct Num {
     pub v: f64,
@@ -36,11 +44,11 @@ fn ratio(v: f64, max_d: i64, tol: f64) -> Option<(i64, i64)> {
 pub fn decimal(v: f64) -> String {
     if v != 0.0 && (v.abs() >= 1e6 || v.abs() < 1e-3) {
         let k = v.abs().log10().floor();
-        let m = format!("{:.2}", v / 10f64.powf(k)).replace('.', ",");
+        let m = format!("{:.2}", v / 10f64.powf(k)).replace('.', mark());
         return format!("\"{m}\" dot 10^({k})");
     }
     let t = format!("{v:.3}");
-    let t = t.trim_end_matches('0').trim_end_matches('.').replace('.', ",");
+    let t = t.trim_end_matches('0').trim_end_matches('.').replace('.', mark());
     if let Some(r) = t.strip_prefix('-') {
         format!("-\"{r}\"")
     } else {
