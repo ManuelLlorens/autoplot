@@ -4,6 +4,7 @@
 
 #let _en = (
   decimal: ".", sine: "sin", open: false,
+  va: "VA", ha: "HA", oa: "OA",
   domain: "Domain", per-period: "In each period:", one-period: "one period is studied",
   symmetry: "Symmetry", even: "Even", even-about: [symmetric about the $y$-axis],
   odd: "Odd", odd-about: "symmetric about the origin", neither: "Neither even nor odd.", periodic: "Periodic with period",
@@ -20,6 +21,7 @@
 
 #let _es = (
   decimal: ",", sine: "sen", open: false,
+  va: "AV", ha: "AH", oa: "AO",
   domain: "Dominio", per-period: "En cada periodo:", one-period: "se estudia un periodo",
   symmetry: "Simetría", even: "Par", even-about: [simétrica respecto del eje $y$],
   odd: "Impar", odd-about: "simétrica respecto del origen", neither: "No es par ni impar.", periodic: "Periódica de periodo",
@@ -36,6 +38,7 @@
 
 #let _ca = (
   decimal: ",", sine: "sin", open: false,
+  va: "AV", ha: "AH", oa: "AO",
   domain: "Domini", per-period: "En cada període:", one-period: "s'estudia un període",
   symmetry: "Simetria", even: "Parella", even-about: [simètrica respecte de l'eix $y$],
   odd: "Senar", odd-about: "simètrica respecte de l'origen", neither: "No és parella ni senar.", periodic: "Periòdica de període",
@@ -52,6 +55,7 @@
 
 #let _fr = (
   decimal: ",", sine: "sin", open: true,
+  va: "AV", ha: "AH", oa: "AO",
   domain: "Ensemble de définition", per-period: "Sur chaque période :", one-period: "on étudie une période",
   symmetry: "Parité", even: "Paire", even-about: "symétrique par rapport à l'axe des ordonnées",
   odd: "Impaire", odd-about: "symétrique par rapport à l'origine", neither: "Ni paire ni impaire.", periodic: "Périodique de période",
@@ -68,6 +72,7 @@
 
 #let _pt = (
   decimal: ",", sine: "sen", open: true,
+  va: "AV", ha: "AH", oa: "AO",
   domain: "Domínio", per-period: "Em cada período:", one-period: "estuda-se um período",
   symmetry: "Paridade", even: "Par", even-about: [simétrica em relação ao eixo $y$],
   odd: "Ímpar", odd-about: "simétrica em relação à origem", neither: "Não é par nem ímpar.", periodic: "Periódica de período",
@@ -84,6 +89,7 @@
 
 #let _de = (
   decimal: ",", sine: "sin", open: false,
+  va: "SA", ha: "WA", oa: "SchA",
   domain: "Definitionsbereich", per-period: "In jeder Periode:", one-period: "eine Periode wird untersucht",
   symmetry: "Symmetrie", even: "Gerade", even-about: [achsensymmetrisch zur $y$-Achse],
   odd: "Ungerade", odd-about: "punktsymmetrisch zum Ursprung", neither: "Weder gerade noch ungerade.", periodic: "Periodisch mit der Periode",
@@ -100,6 +106,7 @@
 
 #let _it = (
   decimal: ",", sine: "sen", open: false,
+  va: "AV", ha: "AOr", oa: "AOb",
   domain: "Dominio", per-period: "In ogni periodo:", one-period: "si studia un periodo",
   symmetry: "Simmetria", even: "Pari", even-about: [simmetrica rispetto all'asse $y$],
   odd: "Dispari", odd-about: "simmetrica rispetto all'origine", neither: "Né pari né dispari.", periodic: "Periodica di periodo",
@@ -116,6 +123,7 @@
 
 #let _gl = (
   decimal: ",", sine: "sen", open: false,
+  va: "AV", ha: "AH", oa: "AO",
   domain: "Dominio", per-period: "En cada período:", one-period: "estúdase un período",
   symmetry: "Simetría", even: "Par", even-about: [simétrica respecto do eixe $y$],
   odd: "Impar", odd-about: "simétrica respecto da orixe", neither: "Non é par nin impar.", periodic: "Periódica de período",
@@ -132,6 +140,7 @@
 
 #let _eu = (
   decimal: ",", sine: "sin", open: false,
+  va: "AB", ha: "AH", oa: "AZ",
   domain: "Definizio-eremua", per-period: "Periodo bakoitzean:", one-period: "periodo bat aztertzen da",
   symmetry: "Simetria", even: "Bikoitia", even-about: [$y$ ardatzarekiko simetrikoa],
   odd: "Bakoitia", odd-about: "jatorriarekiko simetrikoa", neither: "Ez da bikoitia ez bakoitia.", periodic: "Periodikoa, periodoa:",

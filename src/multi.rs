@@ -46,6 +46,18 @@ pub fn crossings(f: &Study, g: &Study, range: (f64, f64), complete: &mut bool) -
         let (u, v) = (eval(&f.f, *x), eval(&g.f, *x));
         *x >= range.0 && *x <= range.1 && u.is_finite() && v.is_finite() && (u - v).abs() <= 1e-7 * (1.0 + u.abs())
     });
+    // En una tangencia la raíz sale con pocas cifras (sen x y tan x en 2π): si al lado hay un múltiplo de π/12
+    // o una fracción sencilla donde las dos coinciden de verdad, es esa
+    for x in &mut cand {
+        let gap = |t: f64| (eval(&f.f, t) - eval(&g.f, t)).abs();
+        let step = std::f64::consts::PI / 12.0;
+        for c in [(*x / step).round() * step, (*x * 12.0).round() / 12.0] {
+            if (c - *x).abs() <= 1e-4 * (1.0 + x.abs()) && gap(c) <= 1e-12 * (1.0 + eval(&f.f, c).abs()) && gap(c) <= gap(*x) {
+                *x = c;
+                break;
+            }
+        }
+    }
     cand.sort_by(f64::total_cmp);
     cand.dedup_by(|a, b| (*a - *b).abs() <= 1e-6 * (1.0 + b.abs()));
     cand

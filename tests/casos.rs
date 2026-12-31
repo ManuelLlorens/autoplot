@@ -91,3 +91,10 @@ fn ventana_a_mano_y_puntos_anadidos() {
     let hi: f64 = x[..x.find(']').unwrap()].split(',').nth(1).unwrap().parse().unwrap();
     assert!(hi > 20.0, "{hi}");
 }
+
+#[test]
+fn cortes_tangentes_exactos() {
+    let out = String::from_utf8(autoplot::plot_all("sin x\u{1}tan x".as_bytes(), b"estudio").unwrap()).unwrap();
+    let c = &out[out.find("\"crosses\":").unwrap()..out.find("\"areas\"").unwrap()];
+    assert!(c.contains("2 pi") && !c.contains("10^"), "{c}");
+}

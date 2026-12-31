@@ -1,6 +1,6 @@
 // autoplot: the graph and the study of a function, with no ranges or domains to give.
 //
-//   #import "@preview/autoplot:0.4.1": autoplot
+//   #import "@preview/autoplot:0.4.2": autoplot
 //   #autoplot($x^3 / (x^2 - 1)$)
 //   #autoplot($x e^(-x)$, study: true)
 //   #autoplot($x^2$, $x + 2$, areas: true)
@@ -430,6 +430,32 @@
       }
       etiquetas.push((p.at(0), p.at(1), e.etiqueta, true, e.posicion))
     }
+    // Las de las asíntotas van las últimas: los puntos eligen sitio antes
+    let en-asintotas = ()
+    if op.rotular and op.asintotas != false {
+      let puestos = ()
+      for (k, f) in d.funcs.enumerate() {
+        let color = _trazo(op.asintotas, (paint: if varias { estilo(k).paint.lighten(25%) } else { _rojo })).paint
+        // Sobre la asíntota, hacia el extremo de lo que se ve
+        let nueva(clave, x, y) = if clave not in puestos { ((clave, x, y, color),) } else { () }
+        let lista = ()
+        for v in f.vertical { lista += nueva(op.tx.va + ": " + _ecuacion("x", v.x), v.x.v, y0 + 0.85 * (y1 - y0)) }
+        for r in f.horizontal { lista += nueva(op.tx.ha + ": " + _ecuacion("y", r.y), x0 + (if r.side < 0 { 0.12 } else { 0.88 }) * (x1 - x0), r.y.v) }
+        for r in f.oblique {
+          let pasos = range(18, 1, step: -1).map(i => i / 20)
+          if r.side < 0 { pasos = pasos.map(t => 1 - t) }
+          let t = pasos.find(t => { let y = r.m.v * (x0 + t * (x1 - x0)) + r.n.v; y > y0 + 0.08 * (y1 - y0) and y < y1 - 0.08 * (y1 - y0) })
+          if t != none { let x = x0 + t * (x1 - x0); lista += nueva(op.tx.oa + ": " + _recta(r.m, r.n), x, r.m.v * x + r.n.v) }
+        }
+        for (clave, x, y, color) in lista {
+          if clave in puestos { continue }
+          puestos.push(clave)
+          let (tipo, ecuacion) = (clave.slice(0, clave.position(": ")), clave.slice(clave.position(": ") + 2))
+          en-asintotas.push((x, y, text(fill: color.darken(20%))[#tipo: #_m(ecuacion)], true, auto))
+        }
+      }
+    }
+    etiquetas += en-asintotas
     etiquetas = etiquetas.filter(e => visible(e.at(0), e.at(1)))
     if etiquetas.len() > 0 {
       // Lo que conviene no tapar: los puntos marcados y las curvas
@@ -445,6 +471,15 @@
               let b(j) = calc.pow(1 - u, 3) * t.at(i + j) + 3 * u * calc.pow(1 - u, 2) * t.at(i + j + 2) + 3 * u * u * (1 - u) * t.at(i + j + 4) + calc.pow(u, 3) * t.at(i + j + 6)
               trazo.push((b(0) * w, (1 - b(1)) * h))
             }
+          }
+        }
+      }
+      if op.rotular and op.asintotas != false {
+        for f in d.funcs {
+          for k in range(41) {
+            let (x, t) = (x0 + k / 40 * (x1 - x0), y0 + k / 40 * (y1 - y0))
+            trazo += f.vertical.map(v => (px(v.x.v), py(t)))
+            trazo += f.horizontal.map(r => (px(x), py(r.y.v))) + f.oblique.map(r => (px(x), py(r.m.v * x + r.n.v)))
           }
         }
       }
@@ -487,6 +522,8 @@
           let cuerpo = _fondo(contenido, op.fondo-etiquetas)
           let m = measure(cuerpo)
           let (cx, cy, an, al) = (px(ex), py(ey), m.width, m.height)
+          // Un eje por encima de «x = −1» hace del menos un «÷»: las de las asíntotas lo evitan más
+          let cruzar = if en-asintotas.any(a => a.at(2) == contenido) { 80 } else { 8 }
           let en(x, y) = (x, y, x + an, y + al)
           let sobre = cy - 5pt - al
           let bajo = cy + 5pt
@@ -550,8 +587,8 @@
               if discos.any(p => (calc.abs((p.at(0) - cx) / 1pt) > 1 or calc.abs((p.at(1) - cy) / 1pt) > 1) and dist(p) < propia * 0.9) { total += 40 }
             }
             total += trazo.filter(p => dentro(c, p)).len() * 4
-            if c.at(0) < ox and ox < c.at(2) { total += 8 }
-            if c.at(1) < oy and oy < c.at(3) { total += 8 }
+            if c.at(0) < ox and ox < c.at(2) { total += cruzar }
+            if c.at(1) < oy and oy < c.at(3) { total += cruzar }
             // Una línea de unión que no atraviese nada
             if d > 9 {
               total += 15
@@ -680,7 +717,7 @@
         if t.sign > 0 { simbolos.at(0) } else if t.sign < 0 { simbolos.at(1) } else { [—] })
     } else {
       let x = c.punto
-      let cabeza = _m(x.s)
+      let cabeza = _m("{" + x.s + "}")
       if not en-dominio(x) { return (cabeza, $exists.not$, $exists.not$) }
       let e = especiales.find(e => e.x.s == x.s)
       let izq = tramos.find(t => t.b.s == x.s)
@@ -707,6 +744,7 @@
 
 // Los tramos de cada signo, escritos como intervalos. Dos seguidos se unen si la derivada vale 0 entre ambos
 #let _resumen(tx, tramos, verbos) = {
+  let out = ()
   for (signo, verbo) in ((1, verbos.at(0)), (-1, verbos.at(1))) {
     let juntos = ()
     for t in tramos.filter(t => t.sign == signo) {
@@ -715,9 +753,10 @@
       else { juntos.push(t) }
     }
     if juntos.len() > 0 {
-      block(spacing: 0.65em)[#verbo #_m(juntos.map(t => _intervalo(tx, t.a, t.b)).join(" union "))]
+      out.push([#verbo #_m(juntos.map(t => _intervalo(tx, t.a, t.b)).join(" union "))])
     }
   }
+  out
 }
 
 // ───────────── Estudio ─────────────
@@ -730,35 +769,37 @@
   let dn = _m(nombre)
 
   _seccion(tx.domain)
-  let dom = d.domain.map(p => _intervalo(tx, p.a, p.b, ia: p.ina, ib: p.inb)).join(" union ")
-  if d.period != none {
-    // Lo que falta de [0, T) en cada periodo
-    let t = d.domain
-    let entero = t.len() == 1 and t.first().ina and t.first().inb
-    let sueltos = t.windows(2).all(w => w.at(0).b.s == w.at(1).a.s) and t.first().a.s == "0" and t.last().b.s == d.period
-    if entero { $"Dom" #dn = RR$ }
-    else if sueltos {
-      let fuera = t.slice(1).map(p => p.a.s)
-      if not t.first().ina { fuera.insert(0, "0") }
-      $"Dom" #dn = RR without {#_m(fuera.map(x => if x == "0" { "k dot " + d.period } else { x + " + k dot " + d.period }).join(", ")) : k in ZZ}$
-    } else [#tx.per-period $#_m(dom)$]
+  let dominio = {
+    let dom = d.domain.map(p => _intervalo(tx, p.a, p.b, ia: p.ina, ib: p.inb)).join(" union ")
+    if d.period != none {
+      // Lo que falta de [0, T) en cada periodo
+      let t = d.domain
+      let entero = t.len() == 1 and t.first().ina and t.first().inb
+      let sueltos = t.windows(2).all(w => w.at(0).b.s == w.at(1).a.s) and t.first().a.s == "0" and t.last().b.s == d.period
+      if entero { $"Dom" #dn = RR$ }
+      else if sueltos {
+        let fuera = t.slice(1).map(p => p.a.s)
+        if not t.first().ina { fuera.insert(0, "0") }
+        $"Dom" #dn = RR - {#_m(fuera.map(x => if x == "0" { "k dot " + d.period } else { x + " + k dot " + d.period }).join(", ")) : k in ZZ}$
+      } else [#tx.per-period $#_m(dom)$]
+    }
+    else if d.domain.len() == 1 and d.domain.first().a.v == none and d.domain.first().b.v == none { $"Dom" #dn = RR$ }
+    else if d.domain.len() == 2 and d.domain.at(0).a.v == none and d.domain.at(1).b.v == none and d.domain.at(0).b.s == d.domain.at(1).a.s and not d.domain.at(0).inb and not d.domain.at(1).ina {
+      $"Dom" #dn = RR - {#_m(d.domain.at(0).b.s)}$
+    } else { $"Dom" #dn = #_m(dom)$ }
   }
-  else if d.domain.len() == 1 and d.domain.first().a.v == none and d.domain.first().b.v == none { $"Dom" #dn = RR$ }
-  else if d.domain.len() == 2 and d.domain.at(0).a.v == none and d.domain.at(1).b.v == none and d.domain.at(0).b.s == d.domain.at(1).a.s and not d.domain.at(0).inb and not d.domain.at(1).ina {
-    $"Dom" #dn = RR without {#_m(d.domain.at(0).b.s)}$
-  } else { $"Dom" #dn = #_m(dom)$ }
-  periodo
+  list([#dominio#periodo])
 
   _seccion(tx.symmetry)
-  if d.symmetry == 1 [#tx.even, $#dn (-x) = #dn (x)$: #tx.even-about.]
-  else if d.symmetry == -1 [#tx.odd, $#dn (-x) = -#dn (x)$: #tx.odd-about.]
-  else [#tx.neither]
-  if d.period != none [ #tx.periodic $#_m(d.period)$.]
+  let simetria = (if d.symmetry == 1 [#tx.even, $#dn (-x) = #dn (x)$: #tx.even-about.]
+    else if d.symmetry == -1 [#tx.odd, $#dn (-x) = -#dn (x)$: #tx.odd-about.]
+    else [#tx.neither],)
+  if d.period != none { simetria.push([#tx.periodic $#_m(d.period)$.]) }
+  list(..simetria)
 
   _seccion(tx.intercepts)
   let cortes = d.zeros.map(x => _m(_punto(tx, x, (s: "0"))))
-  [#tx.x-axis: #if d.zero_pieces.len() > 0 [#tx.all-zero #d.zero_pieces.map(p => _m(_intervalo(tx, p.a, p.b))).join([, ]).] else if cortes.len() > 0 [#cortes.join([, ]).] else [#tx.no-cut] \ ]
-  [#tx.y-axis: #if d.ycut != none [#_m(_punto(tx, (s: "0"), d.ycut)).] else [#tx.no-cut]]
+  list([#tx.x-axis: #if d.zero_pieces.len() > 0 [#tx.all-zero #d.zero_pieces.map(p => _m(_intervalo(tx, p.a, p.b))).join([, ]).] else if cortes.len() > 0 [#cortes.join([, ]).] else [#tx.no-cut]], [#tx.y-axis: #if d.ycut != none [#_m(_punto(tx, (s: "0"), d.ycut)).] else [#tx.no-cut]])
 
   _seccion(tx.asymptotes)
   let lineas = ()
@@ -775,29 +816,29 @@
       for r in lista { lineas.push([#clase #_m(recta(r)) #tx.as-x $x -> #_m(if r.side > 0 { "+oo" } else { "-oo" })$]) }
     }
   }
-  if lineas.len() == 0 [#tx.none-found] else { list(..lineas) }
+  list(..if lineas.len() == 0 { ([#tx.none-found],) } else { lineas })
 
   _seccion(tx.monotony)
   $ #dn '(x) = #_m(d.d1) $
   let extremos = d.extrema.map(e => (x: e.x, nombre: [#if e.kind == 1 { tx.max } else { tx.min }]))
   _tabla(tx, d, nombre, d.mono, $#dn '(x)$, ($arrow.tr$, $arrow.br$), extremos)
-  _resumen(tx, d.mono, ([#tx.increasing], [#tx.decreasing]))
-  if d.extrema.len() == 0 [#tx.no-extrema]
-  else { list(..d.extrema.map(e => [#if e.kind == 1 { tx.rel-max } else { tx.rel-min } #_m(_punto(tx, e.x, e.y))])) }
+  list(.._resumen(tx, d.mono, ([#tx.increasing], [#tx.decreasing])),
+    ..if d.extrema.len() == 0 { ([#tx.no-extrema],) }
+    else { d.extrema.map(e => [#if e.kind == 1 { tx.rel-max } else { tx.rel-min } #_m(_punto(tx, e.x, e.y))]) })
 
   _seccion(tx.curvature)
   $ #dn ''(x) = #_m(d.d2) $
   _tabla(tx, d, nombre, d.curv, $#dn ''(x)$, ($union$, $inter$), d.inflections.map(e => (x: e.x, nombre: [#tx.inflection])))
-  _resumen(tx, d.curv, ([#tx.convex ($union$):], [#tx.concave ($inter$):]))
-  if d.inflections.len() == 0 [#tx.no-inflections]
-  else [#tx.inflections #d.inflections.map(e => _m(_punto(tx, e.x, e.y))).join([, ]).]
+  list(.._resumen(tx, d.curv, ([#tx.convex ($union$):], [#tx.concave ($inter$):])),
+    if d.inflections.len() == 0 [#tx.no-inflections]
+    else [#tx.inflections #d.inflections.map(e => _m(_punto(tx, e.x, e.y))).join([, ]).])
 }
 
 // Nombres en español de los parámetros
 #let _alias = (estudio: "study", ancho: "width", alto: "height", rejilla: "grid", paso-x: "x-step", paso-y: "y-step",
   ejes: "axes", borde: "frame", nombres: "axis-labels", numeros: "numbers", fondo-numeros: "number-fill",
   fondo-etiquetas: "label-fill", coordenadas: "coordinates", marcas: "marks", asintotas: "asymptotes", trazo: "stroke",
-  colores: "colors", leyenda: "legend", letra: "text-size", idioma: "lang", terminos: "terms")
+  etiquetas-asintotas: "asymptote-labels", colores: "colors", leyenda: "legend", letra: "text-size", idioma: "lang", terminos: "terms")
 
 /// The graph of one or several functions of x, with ranges chosen automatically; with `study: true`, its results first.
 /// Everything else is optional. Spanish parameter names (`estudio`, `ancho`, `rejilla`…) are accepted too.
@@ -821,6 +862,7 @@
 /// - coordinates (auto, bool): Write the coordinates of the notable points; `auto`, only in the study.
 /// - marks (bool): Draw the notable points.
 /// - asymptotes (bool, stroke): Draw the asymptotes, and with which stroke.
+/// - asymptote-labels (bool): Write next to each asymptote its kind (VA, HA, OA) and equation.
 /// - stroke (auto, stroke, array): Stroke of the curves; with a list, one for each.
 /// - colors (array): Colours of the curves.
 /// - text-size (auto, length): Size of all the text (`14pt`, `1.3em`).
@@ -852,6 +894,7 @@
   coordinates: auto,
   marks: true,
   asymptotes: true,
+  asymptote-labels: false,
   stroke: auto,
   colors: _colores,
   legend: auto,
@@ -879,6 +922,7 @@
     coordinates: coordinates,
     marks: marks,
     asymptotes: asymptotes,
+    asymptote-labels: asymptote-labels,
     stroke: stroke,
     colors: colors,
     legend: legend,
@@ -923,7 +967,7 @@
     let op = (
       elementos: elementos, rejilla: o.grid, areas: o.areas, paso-x: o.x-step, paso-y: o.y-step, ejes: _valor(o.axes), borde: o.frame,
       nombres: o.axis-labels, numeros: _valor(o.numbers), fondo-numeros: _valor(o.number-fill), fondo-etiquetas: _valor(o.label-fill),
-      coordenadas: o.coordinates, marcas: o.marks, asintotas: o.asymptotes, trazo: o.stroke, colores: o.colors, leyenda: o.legend,
+      coordenadas: o.coordinates, marcas: o.marks, asintotas: o.asymptotes, rotular: o.asymptote-labels, trazo: o.stroke, colores: o.colors, leyenda: o.legend,
       rotulos: o.study, tx: tx,
     )
     let ventana = d.funcs.find(f => f.window_only != none)
@@ -937,8 +981,8 @@
       for (k, f) in d.funcs.enumerate() { _estudio(tx, f, _nombres.at(k)) }
       if d.funcs.len() > 1 {
         _seccion(tx.crossings)
-        if d.crosses.len() == 0 [#tx.no-crossings]
-        else [#d.crosses.map(e => _m(_punto(tx, e.x, e.y))).join([, ]).]
+        list(if d.crosses.len() == 0 [#tx.no-crossings]
+          else [#d.crosses.map(e => _m(_punto(tx, e.x, e.y))).join([, ]).])
       }
       block(breakable: false, {
         _seccion(tx.graph)

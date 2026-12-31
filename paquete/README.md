@@ -48,7 +48,7 @@ Write the function as a formula (or as a string, `"x^2 - 1"`). The window, the t
 notable points are found automatically.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^3 / (x^2 - 1)$)
 ```
 
@@ -57,14 +57,14 @@ notable points are found automatically.
 Polynomials, rational functions, roots, exponentials, logarithms, trigonometric functions, absolute values and piecewise functions are supported.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($cases(x^2 & "if" x < 1, 3 - x & "if" x >= 1)$)
 ```
 
 ![A piecewise function with open and closed ends](docs/piecewise.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($sin x + cos x$)
 ```
 
@@ -76,7 +76,7 @@ Polynomials, rational functions, roots, exponentials, logarithms, trigonometric 
 extrema, concavity and inflection points, with sign tables and the resulting intervals.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x e^(-x)$, study: true)
 ```
 
@@ -87,7 +87,7 @@ extrema, concavity and inflection points, with sign tables and the resulting int
 Up to four functions share the axes. The window covers all of them and their intersections are marked.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^2$, $x + 2$)
 ```
 
@@ -96,14 +96,14 @@ Up to four functions share the axes. The window covers all of them and their int
 `areas: true` (or a colour) fills the regions enclosed by the graphs. Add `$0$` to fill down to the axis.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^2$, $x + 2$, areas: true)
 ```
 
 ![The region between a parabola and a line filled in](docs/areas.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($4 - x^2$, $0$, areas: orange.transparentize(70%))
 ```
 
@@ -115,21 +115,21 @@ Up to four functions share the axes. The window covers all of them and their int
 written with π). `width` and `height` set the size.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^3 - 3x$, x: (-3, 3), y: (-4, 4), x-step: 0.5, y-step: 2)
 ```
 
 ![A cubic in a window chosen by hand](docs/window.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($sin x$, x: (-7, 7), x-step: calc.pi / 2)
 ```
 
 ![A sine with ticks every pi over two](docs/steps.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^2 - 2x$, width: 45%, height: 4cm)
 ```
 
@@ -140,14 +140,14 @@ written with π). `width` and `height` set the size.
 `axes` is `"cross"` (through the origin, the default), `"outside"` (bottom and left) or `none`.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^2 - 4$, axes: "outside", height: 5cm)
 ```
 
 ![Axes outside the drawing](docs/axes-outside.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^2 - 4$, axes: none, height: 5cm)
 ```
 
@@ -156,7 +156,7 @@ written with π). `width` and `height` set the size.
 `axis-labels` names the axes.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($20x - 5x^2$, axis-labels: ($t$, $h$), height: 5cm)
 ```
 
@@ -165,14 +165,14 @@ written with π). `width` and `height` set the size.
 Axis numbers go `"below"` (default) or `"above"` the curves, with `number-fill` behind them: `"halo"` (white outline), `"box"` (translucent) or `none`.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($sin(3x)$, numbers: "above", number-fill: "halo", height: 5cm)
 ```
 
 ![Axis numbers above the curve with a white outline](docs/numbers-halo.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($sin(3x)$, numbers: "above", number-fill: "box", height: 5cm)
 ```
 
@@ -183,14 +183,14 @@ Axis numbers go `"below"` (default) or `"above"` the curves, with `number-fill` 
 Both take `true` or a stroke.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^3 - 3x$, grid: true, height: 5cm)
 ```
 
 ![A graph with a fine grid](docs/grid.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^3 - 3x$, frame: true, grid: (paint: gray, dash: "dotted"), height: 5cm)
 ```
 
@@ -203,37 +203,47 @@ Both take `true` or a stroke.
 away and joined to it by a line.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^4 - 2x^2$, coordinates: true)
 ```
 
 ![Exact coordinates written next to the points](docs/coordinates.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^3 - 3x$, coordinates: true, label-fill: "halo", grid: true, height: 5cm)
 ```
 
 ![Labels with a white outline](docs/label-halo.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^3 - 3x$, coordinates: true, label-fill: none, grid: true, height: 5cm)
 ```
 
 ![Labels without background](docs/label-none.png)
 
+`asymptote-labels: true` writes next to each asymptote its kind (vertical, horizontal or oblique) and equation.
+
+```typ
+#import "@preview/autoplot:0.4.2": autoplot
+#autoplot($x^3 / (x^2 - 1)$, asymptote-labels: true)
+#autoplot($(2x^2 + 1) / (x^2 - 4)$, asymptote-labels: true)
+```
+
+![Asymptotes labelled with their kind and equation](docs/asymptote-labels.png)
+
 `marks: false` removes the points and `asymptotes: false` the asymptotes (which also takes a stroke).
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^2 / (x - 1)$, marks: false, asymptotes: false, height: 5cm)
 ```
 
 ![A graph without marked points or asymptotes](docs/no-marks.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^2 / (x - 1)$, asymptotes: 1pt + green, height: 5cm)
 ```
 
@@ -244,21 +254,21 @@ away and joined to it by a line.
 `stroke` changes the curves (a list gives one to each), `colors` their palette.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^2$, stroke: (paint: red, thickness: 2pt, dash: "dashed"), height: 5cm)
 ```
 
 ![A thick dashed red curve](docs/stroke.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^2$, $2x + 3$, stroke: (2pt, (dash: "dashed")), height: 5cm)
 ```
 
 ![Two curves with different strokes](docs/strokes.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^2$, $2x + 3$, colors: (green, purple), height: 5cm)
 ```
 
@@ -267,7 +277,7 @@ away and joined to it by a line.
 The legend appears below when there are several functions. `legend: none` removes it and an alignment moves it inside the drawing. `graph` gives one function its own stroke and name.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot, graph
+#import "@preview/autoplot:0.4.2": autoplot, graph
 #autoplot(
   graph($x^2$, name: [Cost]),
   graph($2x + 3$, name: [Income], stroke: red),
@@ -278,7 +288,7 @@ The legend appears below when there are several functions. `legend: none` remove
 ![Legend inside the drawing with custom names](docs/legend.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^2$, $2x + 3$, legend: none, height: 5cm)
 ```
 
@@ -294,7 +304,7 @@ They are mixed with the functions, and the window grows so that they can be seen
 `legend` are also available.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot, point
+#import "@preview/autoplot:0.4.2": autoplot, point
 #autoplot(
   $x^2 / 4$,
   point(-4, 1, shape: "disc", label: [disc]),
@@ -310,7 +320,7 @@ They are mixed with the functions, and the window grows so that they can be seen
 #### segment and line-through
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot, segment, line-through
+#import "@preview/autoplot:0.4.2": autoplot, segment, line-through
 #autoplot(
   $x^2$,
   segment((-2, 4), (1, 1), label: $s$),
@@ -323,7 +333,7 @@ They are mixed with the functions, and the window grows so that they can be seen
 #### vline and hline
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot, vline, hline
+#import "@preview/autoplot:0.4.2": autoplot, vline, hline
 #autoplot($ln x$, vline(2, label: $x = 2$), hline(1, stroke: red, label: $y = 1$))
 ```
 
@@ -334,7 +344,7 @@ They are mixed with the functions, and the window grows so that they can be seen
 A vector from the origin, or from one point to another.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot, arrow-to
+#import "@preview/autoplot:0.4.2": autoplot, arrow-to
 #autoplot($x^2 / 4$, arrow-to((2, 1), label: $arrow(u)$), arrow-to((2, 1), (3, 4), stroke: red, label: $arrow(v)$))
 ```
 
@@ -345,7 +355,7 @@ A vector from the origin, or from one point to another.
 Free text at some coordinates. `position` says on which side and `fill` its background.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot, note
+#import "@preview/autoplot:0.4.2": autoplot, note
 #autoplot(
   $x^2$,
   note(-1.5, 3, [box], fill: "box"),
@@ -362,7 +372,7 @@ Free text at some coordinates. `position` says on which side and `fill` its back
 A vertical band (`x`), a horizontal one (`y`) or a rectangle (both).
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot, shade
+#import "@preview/autoplot:0.4.2": autoplot, shade
 #autoplot(
   $x^3 - 3x$,
   shade(x: (-1, 1), legend: [decreasing]),
@@ -377,7 +387,7 @@ A vertical band (`x`), a horizontal one (`y`) or a rectangle (both).
 `text-size` scales everything: tables, texts and labels.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^4 - 2x^2$, coordinates: true, text-size: 15pt)
 ```
 
@@ -390,7 +400,7 @@ Galician and Basque; any other language gets English. `lang` forces one. The dec
 the way open intervals are written follow the language too.
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #set text(lang: "es")
 #autoplot($x^2 - 2x$, study: true, height: 4cm)
 ```
@@ -398,7 +408,7 @@ the way open intervals are written follow the language too.
 ![The study in Spanish](docs/spanish.png)
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot($x^2 - 2x$, study: true, height: 4cm, lang: "fr")
 ```
 
@@ -408,7 +418,7 @@ Conventions differ between classrooms, so any text can be replaced with `terms`.
 [`lang.typ`](lang.typ).
 
 ```typ
-#import "@preview/autoplot:0.4.1": autoplot
+#import "@preview/autoplot:0.4.2": autoplot
 #autoplot(
   $x^3 - 3x$, study: true, height: 4cm,
   terms: (convex: "Convex", concave: "Concave"),
@@ -435,6 +445,7 @@ All arguments and elements also have Spanish names (`estudio`, `ancho`, `alto`, 
 | `coordinates` | `auto` | write coordinates; `auto`: only in the study |
 | `marks` | `true` | draw the notable points |
 | `asymptotes` | `true` | `false` or a stroke |
+| `asymptote-labels` | `false` | kind and equation of each asymptote |
 | `grid`, `frame` | `false` | `true` or a stroke |
 | `areas` | `false` | `true` or a colour |
 | `stroke` | `auto` | a stroke, or a list with one per function |
