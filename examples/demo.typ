@@ -1,4 +1,4 @@
-#import "@preview/autoplot:0.4.3": *
+#import "@preview/autoplot:0.4.4": *
 #set page(height: auto, width: 17cm, margin: 1cm)
 #set text(lang: "es")
 #autoplot($x^3/(x^2-1)$, estudio: true)

@@ -1,6 +1,6 @@
 // autoplot: the graph and the study of a function, with no ranges or domains to give.
 //
-//   #import "@preview/autoplot:0.4.3": autoplot
+//   #import "@preview/autoplot:0.4.4": autoplot
 //   #autoplot($x^3 / (x^2 - 1)$)
 //   #autoplot($x e^(-x)$, study: true)
 //   #autoplot($x^2$, $x + 2$, areas: true)
@@ -784,8 +784,9 @@
       } else [#tx.per-period $#_m(dom)$]
     }
     else if d.domain.len() == 1 and d.domain.first().a.v == none and d.domain.first().b.v == none { $"Dom" #dn = RR$ }
-    else if d.domain.len() == 2 and d.domain.at(0).a.v == none and d.domain.at(1).b.v == none and d.domain.at(0).b.s == d.domain.at(1).a.s and not d.domain.at(0).inb and not d.domain.at(1).ina {
-      $"Dom" #dn = RR - {#_m(d.domain.at(0).b.s)}$
+    // Toda la recta menos puntos sueltos: ℝ − {…}
+    else if d.domain.len() > 1 and d.domain.first().a.v == none and d.domain.last().b.v == none and d.domain.windows(2).all(w => w.at(0).b.s == w.at(1).a.s and not w.at(0).inb and not w.at(1).ina) {
+      $"Dom" #dn = RR - {#_m(d.domain.slice(1).map(p => p.a.s).join(if tx.decimal == "," and d.domain.any(p => p.a.v != none and p.a.s.contains("\"")) { "\";\" " } else { ", " }))}$
     } else { $"Dom" #dn = #_m(dom)$ }
   }
   list([#dominio#periodo])
