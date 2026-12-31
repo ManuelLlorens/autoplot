@@ -1,6 +1,6 @@
 // autoplot: the graph and the study of a function, with no ranges or domains to give.
 //
-//   #import "@preview/autoplot:0.4.4": autoplot
+//   #import "@preview/autoplot:0.4.5": autoplot
 //   #autoplot($x^3 / (x^2 - 1)$)
 //   #autoplot($x e^(-x)$, study: true)
 //   #autoplot($x^2$, $x + 2$, areas: true)
@@ -675,7 +675,9 @@
   let em = 1em.to-absolute()
   let izquierda = if fuera { 2.2 * em } else { 0pt }
   let interior = w - izquierda - if fuera { 14pt } else { 16pt }
-  block(breakable: false, {
+  // Con todo el ancho: si no, detrás del estudio la gráfica se queda a la izquierda
+  block(width: 100%, breakable: false, {
+    set align(center)
     pad(top: if fuera { 1.5 * em } else { 8pt }, bottom: calc.max(14pt, 1.6 * em), left: izquierda, {
       box(width: interior, height: alto, {
         _dibujo(d, interior, alto, op)
