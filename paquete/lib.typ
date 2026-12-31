@@ -1,6 +1,6 @@
 // autoplot: the graph and the study of a function, with no ranges or domains to give.
 //
-//   #import "@preview/autoplot:0.4.0": autoplot
+//   #import "@preview/autoplot:0.4.1": autoplot
 //   #autoplot($x^3 / (x^2 - 1)$)
 //   #autoplot($x e^(-x)$, study: true)
 //   #autoplot($x^2$, $x + 2$, areas: true)
@@ -832,17 +832,63 @@
 /// #autoplot($x^2$, $x + 2$, areas: true)
 /// #autoplot($x^2$, point(1, 1, label: $P$), line-through((1, 1), (2, 3)), axes: "outside", frame: true)
 /// ```
-#let autoplot(..items) = {
+#let autoplot(
+  ..items,
+  study: false,
+  width: 85%,
+  height: 7cm,
+  grid: false,
+  areas: false,
+  x: auto,
+  y: auto,
+  x-step: auto,
+  y-step: auto,
+  axes: "cross",
+  frame: false,
+  axis-labels: ($x$, $y$),
+  numbers: "below",
+  number-fill: none,
+  label-fill: "box",
+  coordinates: auto,
+  marks: true,
+  asymptotes: true,
+  stroke: auto,
+  colors: _colores,
+  legend: auto,
+  text-size: auto,
+  lang: auto,
+  terms: (:),
+) = {
+  // Every parameter is in the signature, so that editors can offer it; the Spanish names arrive in `items`
   let o = (
-    study: false, width: 85%, height: 7cm, grid: false, areas: false, x: auto, y: auto, x-step: auto, y-step: auto,
-    axes: "cross", frame: false, axis-labels: ($x$, $y$), numbers: "below", number-fill: none, label-fill: "box",
-    coordinates: auto, marks: true, asymptotes: true, stroke: auto, colors: _colores, legend: auto, text-size: auto,
-    lang: auto, terms: (:),
+    study: study,
+    width: width,
+    height: height,
+    grid: grid,
+    areas: areas,
+    x: x,
+    y: y,
+    x-step: x-step,
+    y-step: y-step,
+    axes: axes,
+    frame: frame,
+    axis-labels: axis-labels,
+    numbers: numbers,
+    number-fill: number-fill,
+    label-fill: label-fill,
+    coordinates: coordinates,
+    marks: marks,
+    asymptotes: asymptotes,
+    stroke: stroke,
+    colors: colors,
+    legend: legend,
+    text-size: text-size,
+    lang: lang,
+    terms: terms,
   )
   for (k, v) in items.named() {
-    let nombre = _alias.at(k, default: k)
-    if nombre not in o { panic("autoplot: unknown argument: " + k) }
-    o.insert(nombre, v)
+    if k not in _alias { panic("autoplot: unknown argument: " + k) }
+    o.insert(_alias.at(k), v)
   }
   let (x, y) = (o.x, o.y)
   let funciones = items
