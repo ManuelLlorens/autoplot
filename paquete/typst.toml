@@ -11,3 +11,7 @@ categories = ["visualization", "integration"]
 disciplines = ["mathematics", "education"]
 compiler = "0.15.0"
 exclude = ["/docs"]
+
+# Internal helpers start with "_" on purpose
+[tool.package-check.lints]
+"src/kebab-case" = { allow.matches = ["_.*"] }
