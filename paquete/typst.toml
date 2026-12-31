@@ -1,0 +1,6 @@
+[package]
+name = "autoplot"
+version = "0.3.2"
+entrypoint = "lib.typ"
+description = "Gráfica y estudio de una función sin dar rangos ni dominios"
+compiler = "0.15.1"
