@@ -198,12 +198,19 @@ pub fn curves(s: &Study, w: &Window) -> Vec<Path> {
         Some(t) => (-4..=4).map(|k| k as f64 * t).collect(),
         None => vec![0.0],
     };
+    // En coma flotante tan(π/2) es finita: las asíntotas se reconocen por el estudio, no por el valor
+    let pole = |x: f64| {
+        s.period.is_some_and(|t| s.vertical.iter().any(|v| ((x - v.0) / t - ((x - v.0) / t).round()).abs() * t < 1e-6))
+    };
     for k in shifts {
         for p in &s.domain {
             let item = (p.a + k, p.b + k, p.ina, p.inb);
             match pieces.last_mut() {
                 // Trozos que se tocan en el borde del periodo sin ser un corte real
-                Some(q) if s.period.is_some() && (q.1 - item.0).abs() < 1e-9 && eval(&s.f, item.0).is_finite() => q.1 = item.1,
+                Some(q) if s.period.is_some() && (q.1 - item.0).abs() < 1e-9 && eval(&s.f, item.0).is_finite() && !pole(item.0) => {
+                    q.1 = item.1;
+                    q.3 = item.3;
+                }
                 _ => pieces.push(item),
             }
         }
